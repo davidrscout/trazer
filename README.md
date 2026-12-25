@@ -18,7 +18,11 @@
 
 <br>
 
-<sub>26 Python engines · 13 domain modules · 8 operational doctrines · 31 execution recipes · 106 signals · 109 vectors · 31-table SQLite WAL ledger</sub>
+<sub>26 Python engines + unified CLI · 14 domain modules · 8 operational doctrines · 31 execution recipes · 106 signals · 109 vectors · 31-table SQLite WAL ledger</sub>
+
+<br>
+
+**English** · [Español](README.es.md)
 
 </div>
 
@@ -132,11 +136,12 @@ Trazer assumes both that **the target is scoped** and that **the target may be h
 - **Blind `pass@1` Evaluator (`passat1_eval.py`):** Evaluates runs with strict oracle and timing integrity gates (`IntegrityError` if a `TRUE` verdict lacks `oracle_ref` and measured `t_ms`).
 - **Root-Cause Debugging Protocol (`ops/debug-and-finish.md`):** Enforces an 8-step debugging loop (reproduce → read full trace → trace to origin → cheap hypothesis → proven cause → minimal fix → verify → report) with hard retry caps.
 
-### 4. Domain Playbooks (13 Modules)
+### 4. Domain Playbooks (14 Modules)
 
 | Module | Lines | Scope &amp; Key Techniques |
 |---|---:|---|
 | [`modules/decision-tree.md`](modules/decision-tree.md) | 93 | Master evidence-to-module routing tree (loaded alongside `SKILL.md`) |
+| [`modules/bug-bounty-source.md`](modules/bug-bounty-source.md) | 60 | Dedicated Bug Bounty &amp; Source-First mode (Meta/Google VRP/OSS): zero aggressive scans, Whitehat test accounts, diff-hunting, GraphQL/authz multi-role testing, anti-duplication checklist |
 | [`modules/web-app.md`](modules/web-app.md) | 227 | Deep HTTP/API auditing: JS/source-map harvesting, GraphQL, auth/session logic, IDOR/BOLA, mass assignment, SSRF, SSTI, SQLi/NoSQLi/CMDi, race conditions |
 | [`modules/bypass-matrix.md`](modules/bypass-matrix.md) | 286 | WAF/CDN fingerprinting (Cloudflare, AWS WAF, F5, Imperva, Akamai, Varnish), bypass families F1–F9, HTTP/2 &amp; TE desync (`H2.CL`, `H2.TE`, `0.CL`), cache poisoning/deception, SSRF parser differentials |
 | [`modules/llm-ai-security.md`](modules/llm-ai-security.md) | 126 | Direct &amp; indirect prompt injection, tool/MCP abuse, RAG poisoning, system prompt &amp; data exfiltration, agent trust-boundary testing |
@@ -205,13 +210,13 @@ Every verification command below runs **100% locally and offline** (no external 
 
 ```bash
 # 1. Verify doctrine coherence, rule numbering, and live internal references
-python -B resources/scripts/doctrine_lint.py
+python -B trazer.py lint
 
-# 2. Query known attack vectors for a service fingerprint
-python -B resources/scripts/vector_matrix.py --obs "nginx 1.24"
+# 2. Run the full 10-guardian causal regression harness
+python -B trazer.py test
 
-# 3. Run built-in self-tests on bounded local tooling (uses loopback / RFC 5737 test ranges)
-python -B resources/scripts/portscan.py --self-test
+# 3. Query known attack vectors for a service fingerprint
+python -B trazer.py vectors --obs "nginx 1.24"
 ```
 
 Example output from `vector_matrix.py --obs "nginx 1.24"`:
@@ -238,8 +243,9 @@ Trazer ships with automated CI ([`.github/workflows/ci.yml`](.github/workflows/c
 | `doctrine_lint.py` | Formula consistency, rule completeness, live file references, doctrine index sync | Verified in CI |
 | `G1_SCORING_V2_MATH` | Monotonicity across 6 axes, bonus cap (`<= 0.30`), canonical score ordering | Passing |
 | `G2_LOCKOUT_TRIFASICO_CANARY` | Distinguishes `FP-200OK`, lockout/429, witness-blocked, and authenticated markers | Passing |
-| `G3_R51_RANDOM_IDENTITY` | 120 unique cross-engagement identities + 9 R51 personal-identifier rejections | Passing |
-| `G5_MOTOR_ERROR_CANONICAL` | `F2`/`F5`/`F1` error-to-decision integrity, R42/R46 gates, Host ≠ Target boundary | Passing |
+| `G3_R51_RANDOM_IDENTITY` | 120 unique cross-engagement identities + 9 R51 personal-identifier rejections | Verified in CI |
+| `G4_R52_ANTI_WORD_SALAD` | Audits all `.md` files in the repo for generative degeneration (0 hits) | Verified in CI |
+| `G5_MOTOR_ERROR_CANONICAL` | `F2`/`F5`/`F1` error-to-decision integrity, R42/R46 gates, Host ≠ Target boundary | Verified in CI |
 | `G6_SIGNALS_TRACEABILITY` | 106 signals across 9 sections and 95 stack#pattern references valid | Passing |
 | `G7_RECIPES_SECTIONS` | All 31 `KB-*.md` recipes conform to required R48 headers | Passing |
 | `G8_TOOL_REGISTRY` | All 13 `TR-*` tool registry IDs unique and schema-valid | Passing |

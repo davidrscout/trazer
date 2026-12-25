@@ -18,13 +18,18 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile all Python scripts
+      - name: Compile unified CLI and all Python engines
         run: |
+          python -B -m py_compile trazer.py
           python -B -m compileall -q resources/scripts
 
       - name: Run doctrine linter
         run: |
-          python -B resources/scripts/doctrine_lint.py
+          python -B trazer.py lint
+
+      - name: Run 10-guardian causal regression harness
+        run: |
+          python -B trazer.py test
 
       - name: Check no local databases or secret files are committed
         run: |

@@ -9,7 +9,7 @@
 > Fuente de priors: **campo** = receta ✅ certificada en este repo (0.7–0.9) ·
 > **corpus N** = frecuencia en HexBrain (15.316 reportes H1, `hexbrain.py classes`)
 > calibrada (0.3–0.75) · **clásico** = práctica estándar sin medición propia (0.3–0.6) ·
-> **backlog** = candidato de `señales-candidatas-backlog.md` sin promover (0.2–0.4).
+> **backlog** = candidato de `senales-candidatas-backlog.md` sin promover (0.2–0.4).
 > Prior es GATE/corroboración (README de esta biblioteca), nunca término del score v2.
 >
 > Columna **Técnica** = token determinista que usa `vector_matrix.py` para casar el
