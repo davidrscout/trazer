@@ -65,7 +65,7 @@ Para cada servicio/puerto/pieza descubierto, evalúa el árbol de decisiones EVI
 | Señal observada | Módulo |
 |---|---|
 | 80/443/8080/3000/5000 + HTTP | `modules/web-app.md` (+ skill `web-security` si toca OWASP profundo) |
-| Programa Bug Bounty (Meta/Google VRP/H1/Bugcrowd) o auditoría de código fuente OSS / CVE hunting | `modules/bug-bounty-source.md` (cero `nmap --min-rate`, foco source-first/diff-hunting/lógica multi-rol + anti-dup) |
+| Programa Bug Bounty (Meta Whitehat/Google VRP/H1/Bugcrowd) o auditoría de código fuente OSS / CVE hunting | `modules/bug-bounty-source.md` + `ops/multi-agent-bounty.md` (`trazer.py audit-src` + `bounty` + `memory`, cero `nmap --min-rate`, refutación adversarial 2-agentes) |
 | WAF/CDN/proxy delante (403/challenge/cuerpo recortado) · caché/CDN · desync sospechado · HTTP/2 | `modules/bypass-matrix.md` (§B0 fingerprint → B1 F1–F9 → B2 smuggling → B3 poisoning → B4–B5 → B6) |
 | 21/22/23 FTP/SSH/Telnet + creds débiles posibles | `modules/entry-points.md` (FTP anónimo, enum de usuarios SSH) |
 | SMB(445)/Kerberos(88)/LDAP(389) | `modules/ad-network.md` |
@@ -165,6 +165,8 @@ Al conseguir CUALQUIER shell/acceso:
 ## 📁 MAPA DE ARCHIVOS (carga bajo demanda)
 
 - `OBJECTIVE.md` — ⭐ charter del programa: principios, fases, métricas y límites declarados. Leer al iniciar cualquier engagement.
+- `SKILL-LITE.md` — ⭐ kernel ligero (~6 KB) para subagentes paralelos (`hunter_w1..wN`, `verifier_skeptic`) y modelos de contexto medio.
+- `ops/multi-agent-bounty.md` — ⭐ arquitectura de enjambre en 4 roles (Mapper, Sharded Hunters, Skeptical Verifier, Reproducer R39) sobre SQLite WAL.
 - `modules/decision-tree.md` — árbol maestro de decisión por evidencia (cargar SIEMPRE con SKILL.md)
 - `resources/patterns-library/stacks/*.md` — biblioteca señales→cadena→prior por stack. TRAS FASE 1: consultar SIEMPRE al rankear puertas (alimenta R16/R17); la sección CONFUSIONES de cada patrón es tan valiosa como la cadena misma.
 - `resources/patterns-library/signals.md` — ⭐ diccionario transversal señal→patrón (9 secciones + SEÑALES COMPUESTAS = el razonamiento senior capturado). Consultar PRIMERO tras FASE 1, en <60s. README.md define integración exacta con R16/R17 (+0.25 corroboración, prior=gate) y GAPS de deuda futura.
@@ -241,6 +243,10 @@ Comprueba temprano: OS del host atacante (PowerShell vs bash), disponibilidad de
 - `resources/scripts/vector_matrix.py` — matriz de vectores de entrada: fingerprint → catálogo COMPLETO de vectores Known por servicio (`resources/patterns-library/vectors.md`, 20 secciones / 109 vectores) rankeado por prior; con `--db --eng` marca el estado de cada vector en el grafo (LIBRE explícito si no hay arista) — «entrar en cualquier lado» mecánico (`resources/recipes/KB-VECT-01.md`)
 - `resources/scripts/platform_gov.py` — gobernanza de plataforma (W4): RBAC de 7 roles persistido en `actor_roles` (rejilla replicada de `server/rbac.go` de ARTEX, ámbito global/por-engagement, mínimo privilegio), regla de dos para A3/A4 con firmantes append-only en `approval_signatures` (el requester no firma su propia petición) y ciclo de vida de laboratorio aislado por máquina (`labs`: PLANNED→RUNNING→EVIDENCING→TEARDOWN→TERMINATED, fail-closed fuera del plano, purga opcional); migración lazy para DBs de 28 tablas (`resources/recipes/KB-PLATGOV-01.md`)
 - `resources/scripts/bootstrap_portable.py` — suite de verificación portable para pendrive/lab (linter + self-tests + despliegue opt-in bajo R20)
+- `resources/scripts/source_auditor.py` — analizador estático determinista AST/bloques en 7 familias de lenguajes: mapa de hotspots no fuzzeados, caza automática de variantes sin guardia (`--auto`, filtra `# TODO`) y deduplicación pre-envío (`resources/recipes/KB-AUDIT-01.md`)
+- `resources/scripts/bounty_pipeline.py` — ledger SQLite WAL multi-agente para Bug Bounty (presets `meta-whitehat` / `google-oss-vrp`, sharding paralelo, `CHECK(verifier_agent <> proposer_agent)`, triggers R39 y exportador de reportes bloqueado hasta `PROVEN`; `resources/recipes/KB-BOUNTY-01.md`)
+- `resources/scripts/pattern_memory.py` — memoria cross-engagement de arquetipos verificados (`resources/patterns-library/bounty-archetypes.json`) y trampas de falso positivo `FP-*` más aprendizaje local sin ensuciar git
+- `resources/scripts/trazer_mcp.py` — servidor MCP stdio JSON-RPC 2.0 nativo sin dependencias externas (11 herramientas tipadas dual-framing para Claude Code/Cursor/Codex/T3; `resources/recipes/KB-MCP-01.md`)
 Regla: ANTES de construir una herramienta nueva, comprobar si ya existe asset aquí (y al resolver algo novo mediante improvisación repetible, considera añadirlo).
 
 ### Recetas ejecutables compatibles (`resources/recipes/`) — R48

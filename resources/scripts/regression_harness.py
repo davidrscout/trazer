@@ -45,12 +45,16 @@ REPO_ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
+import bounty_pipeline  # noqa: E402
 import engagement_runner  # noqa: E402
 import init_engagement  # noqa: E402
+import pattern_memory  # noqa: E402
 import platform_gov  # noqa: E402
 import route_rank  # noqa: E402
 import scope_guard  # noqa: E402
 import signal_matcher  # noqa: E402
+import source_auditor  # noqa: E402
+import trazer_mcp  # noqa: E402
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -812,6 +816,35 @@ def _guardian_g10_scope_fail_closed() -> str:
     return "DB ausente, PAUSED/HIBERNATED, apex vs *.sub.lab, URL/puerto, IDNA válido e IP fuera CIDR verificados"
 
 
+def _guardian_g11_source_auditor_ast_variants() -> str:
+    res = source_auditor.run_self_test()
+    return (
+        f"hotspots={res['hotspots']}, variants={','.join(res['variants_caught'])}, "
+        f"dedup={','.join(res['dedup_verdicts'])}"
+    )
+
+
+def _guardian_g12_bounty_adversarial_sqlite() -> str:
+    res = bounty_pipeline.run_self_test()
+    return (
+        f"shards={res['shards_created']}, negative_gates={res['negative_gates_enforced']}/4 "
+        f"(verifier!=proposer, R39 diff hash, survived-gate), report={res['report_bytes']}B"
+    )
+
+
+def _guardian_g13_pattern_memory_archetypes() -> str:
+    res = pattern_memory.run_self_test()
+    return (
+        f"top={res['top_archetype']}, fp_traps={','.join(res['fp_traps_surfaced'])}, "
+        f"local_learning={res['local_learning_verified']}"
+    )
+
+
+def _guardian_g14_mcp_stdio_protocol() -> str:
+    res = trazer_mcp.run_self_test()
+    return f"{res['tools_exposed']} MCP tools JSON-RPC 2.0 ({res['protocol']}) + SQLite error isolation"
+
+
 GUARDIANS: list[tuple[str, Callable[[], str]]] = [
     ("G1_SCORING_V2_MATH", _guardian_g1_scoring_v2_math),
     ("G2_LOCKOUT_TRIFASICO_CANARY", _guardian_g2_lockout_trifasico_canary),
@@ -823,6 +856,10 @@ GUARDIANS: list[tuple[str, Callable[[], str]]] = [
     ("G8_TOOL_REGISTRY", _guardian_g8_tool_registry),
     ("G9_SQLITE_31_CONTRACT", _guardian_g9_sqlite_31_contract),
     ("G10_SCOPE_FAIL_CLOSED", _guardian_g10_scope_fail_closed),
+    ("G11_SOURCE_AUDITOR_AST_VARIANTS", _guardian_g11_source_auditor_ast_variants),
+    ("G12_BOUNTY_ADVERSARIAL_SQLITE", _guardian_g12_bounty_adversarial_sqlite),
+    ("G13_PATTERN_MEMORY_ARCHETYPES", _guardian_g13_pattern_memory_archetypes),
+    ("G14_MCP_STDIO_PROTOCOL", _guardian_g14_mcp_stdio_protocol),
 ]
 
 
@@ -890,11 +927,56 @@ def _mutation_g10_ip_outside_cidr() -> str:
     return "IP 198.51.100.77 fuera de 192.0.2.0/24 bloqueada en is_target_in_scope y require_active_scope"
 
 
+def _mutation_g11_commented_guard_trap() -> str:
+    with tempfile.TemporaryDirectory(prefix="mut_g11_") as td:
+        p = Path_mut = os.path.join(td, "resolvers.py")
+        with open(Path_mut, "w", encoding="utf-8") as fh:
+            fh.write(
+                "def check_acl(u): return True\n"
+                "def resolve_a(u):\n    check_acl(u)\n    return 1\n"
+                "def resolve_b(u):\n    check_acl(u)\n    return 2\n"
+                "def resolve_c(u):\n    # TODO: call check_acl(u) before launch\n    return 3\n"
+            )
+        from pathlib import Path as _P
+        res = source_auditor.hunt_variants(_P(td), auto_mode=True, min_peers=3, min_ratio=0.60)
+        caught = {c["missing_function"] for c in res["candidates"]}
+        if "resolve_c" not in caught:
+            raise AssertionError(f"Commented `# TODO: check_acl(u)` fooled variant hunter: {caught}")
+    return "Commented `# TODO: check_acl(u)` stripped and caught as missing-guard outlier `resolve_c`"
+
+
+def _mutation_g12_self_verification_blocked() -> str:
+    from pathlib import Path as _P
+    with tempfile.TemporaryDirectory(prefix="mut_g12_") as td:
+        db = _P(td) / "bounty.db"
+        bounty_pipeline.init_program(db, "mut-prog", "meta-whitehat", ["asset_x"])
+        clm = bounty_pipeline.propose_claim(
+            db, "mut-prog", "agent_alpha",
+            "Missing tenant check in mutation exportAssetTokens",
+            "asset_x", "cafebabe",
+            "All export mutations enforce tenant ownership.",
+            "GraphQL exportAssetTokens", "export.py:44",
+            ["Step 1: call mutation", "Step 2: reaches sink without ACL"],
+        )
+        try:
+            bounty_pipeline.challenge_claim(
+                db, clm["claim_id"], "agent_alpha",
+                "Inspected router middleware; none present.",
+                True, True, "SURVIVED", "self-rubber-stamp",
+            )
+            raise AssertionError("bounty_pipeline allowed proposer agent to verify its own claim")
+        except sqlite3.IntegrityError:
+            pass
+    return "SQLite CHECK blocked proposer `agent_alpha` from verifying its own claim"
+
+
 MUTATIONS: list[tuple[str, Callable[[], str]]] = [
     ("M1_WORD_SALAD_SYNTHETIC", _mutation_word_salad),
     ("M2_LOCKOUT_WITNESS_BLOCKED", _mutation_lockout_witness),
     ("M3_R51_STATIC_PROPER_NAME", _mutation_r51_proper_name),
     ("M4_G10_IP_OUTSIDE_CIDR", _mutation_g10_ip_outside_cidr),
+    ("M5_VARIANT_COMMENT_TRAP", _mutation_g11_commented_guard_trap),
+    ("M6_BOUNTY_SELF_VERIFY_BLOCK", _mutation_g12_self_verification_blocked),
 ]
 
 

@@ -1,68 +1,112 @@
-# BUG BOUNTY & SOURCE-FIRST — Auditoría de Alta Señal (VRP / OSS / Aplicaciones)
+# BUG BOUNTY & SOURCE-FIRST — Playbook de Alta Señal (Meta Whitehat / Google VRP / OSS v2.0)
 
-> **Cuándo cargar:** programas oficiales de Bug Bounty / VRP dentro de alcance explícito, o auditorías de código fuente open-source y aplicaciones complejas. En este modo **NO se ejecuta reconocimiento de red agresivo** (`nmap --min-rate`, escaneos masivos ni fuzzing sin límite): el objetivo es encontrar **violaciones reales de fronteras de confianza** con cero ruido y cero falsos positivos.
-
----
-
-## 1. Principios operativos del modo Bug Bounty
-
-1. **Alcance y cuentas propias:** verifica siempre `SECURITY.md` y la política del programa (assets *in-scope*, cabeceras de investigador, límites de tasa y exclusiones). Toda prueba en aplicaciones web/API se realiza exclusivamente con **cuentas de prueba propias** (p. ej. cuentas de test oficiales del programa), nunca sobre datos ni cuentas de terceros.
-2. **Estándar «100 % o no se reporta»:** ningún hallazgo sale sin causa raíz exacta (`archivo:línea` o flujo reproducible), control negativo (R39) e impacto demostrable sobre una frontera de confianza real. Sin impacto claro = `Informative` y pérdida de reputación.
-3. **Anti-duplicados doble (al inicio y el día del envío):** antes de invertir horas —y de nuevo justo antes de reportar— revisa advisories publicados (GHSA/CVE), issues cerrados, PRs recientes de seguridad, changelogs y *hacktivity* pública del programa.
-4. **Cero reportes teóricos sin verificar:** toda hipótesis generada con asistencia de IA debe contrastarse línea a línea contra el código fuente real o verificarse con una reproducción mínima y limpia en entorno autorizado.
+> **Cuándo cargar:** programas oficiales de Bug Bounty / VRP dentro de alcance explícito (especialmente **Meta Bug Bounty `whitehat`** y **Google OSS VRP**), o auditorías de código fuente open-source y aplicaciones SaaS complejas. En este modo **queda prohibido el escaneo activo agresivo** (`nmap --min-rate`, barridos de puertos, fuzzing masivo contra producción o DoS): el objetivo es demostrar **violaciones reales de fronteras de confianza** con precisión quirúrgica y cero falsos positivos.
 
 ---
 
-## 2. Pipeline Source-First (6 fases para OSS, SDKs, protocolos y clientes)
+## 1. Reglas de Hierro Safe-Harbor (Especial Meta Whitehat & Big-Tech VRP)
 
-Diseñado para proyectos con código fuente disponible (librerías, protocolos de consenso, parsers, clientes móviles/escritorio, servicios backend):
-
-### Fase A — Inteligencia previa y Threat Model (solo lectura)
-- Lee `SECURITY.md`, documentación de arquitectura y modelo de amenazas declarado por el equipo.
-- Identifica **qué promesas de seguridad hace explícitamente el proyecto** (p. ej. *"un host comprometido no puede recuperar claves en texto plano"*, *"el validador garantiza seguridad de memoria en código seguro"*, *"un proponente bizantino siempre genera evidencia"*). Las vulnerabilidades de mayor impacto nacen de romper **una promesa explícita del propio diseño**.
-- Revisa los últimos 30–50 commits y advisories previos para mapear dónde suele fallar el proyecto y qué ya está parcheado.
-
-### Fase B — Mapa de superficies y fronteras de confianza
-Construye un mapa conciso en formato `entrada no confiable → transformación/validación → sumidero crítico`, priorizando:
-- **Parsers y decoders** (formatos binarios, compresión, deserialización, esquemas, URLs, JWT/ASN.1).
-- **Límites de recursos y máquinas de estado** (asignaciones proporcionales a entrada externa, reinicios de estado, *caps* por ronda/petición).
-- **Validadores y código `unsafe` / FFI / manejo de memoria** (invariantes que el validador asume pero el iterador o consumidor no revalida).
-- **Control de acceso, criptografía y fronteras entre procesos** (enclaves, IPC, helpers con privilegios elevados, manejo de rutas/archivos).
-
-### Fase C — Extracción de invariantes y Diff-Hunting
-- **Búsqueda de rutas hermanas (*variant analysis*):** cuando un archivo aplica una comprobación de seguridad en 6 sitios (p. ej. `is_invalid_raw`, revocación de credenciales, validación de límites), comprueba **todos los sitios equivalentes** donde pudo omitirse.
-- **Divergencia frente a especificación o implementación de referencia:** compara la validación de entrada del target contra la RFC, especificación del formato o librería de referencia (p. ej. qué rechaza la implementación de referencia que el target acepta silenciosamente).
-- **Auditoría de commits recientes:** revisa features nuevas y parches de seguridad recientes (`git log --grep="fix\|security\|validate"`). Los fixes parciales suelen dejar rutas paralelas sin cubrir.
-
-### Fase D — Verificación adversarial en 2 fases (eliminación de falsos positivos)
-Antes de escribir código de reproducción, separa siempre dos roles (en turnos o subagentes independientes):
-1. **Propuesta (Investigador):** presenta la hipótesis con traza completa (`entrada → paso 1 → paso N → sumidero`), precondiciones exactas y promesa de seguridad violada. Si falta un paso en la traza → se descarta.
-2. **Refutación (Verificador adversarial):** intenta **tumbar** la hipótesis leyendo el código real aguas arriba y aguas abajo:
-   - ¿Existe un middleware, validador o restricción de tipos que impida alcanzar ese estado?
-   - ¿Requiere precondiciones fuera del *threat model* del proyecto?
-   - ¿El efecto real coincide con la severidad reclamada o es solo un error benigno / *self-impact*?
-   Solo las hipótesis que sobreviven a la refutación pasan a reproducción.
-
-### Fase E — Auditoría de lógica de negocio y control de acceso (SaaS / API / GraphQL)
-En aplicaciones endurecidas donde las vulnerabilidades triviales están cubiertas por frameworks y WAFs, el valor real está en la **lógica de dominio**:
-- **Matriz de autorización multi-rol:** construye la matriz `(Rol / Tenant A, Rol menor, Usuario B externo) × (Recurso / Mutación / Endpoint)` usando exclusivamente cuentas de prueba propias y `http_workbench.py diff`.
-- **Ciclo de vida y transiciones de estado:** permisos residuales tras revocar un rol o invitación, transferencias de propiedad, recursos compartidos entre workspaces/organizaciones y coherencia entre APIs (web REST vs. GraphQL vs. API móvil).
-- **Integraciones y features recién lanzadas:** webhooks, importadores/exportadores, flujos OAuth/SSO entre productos y nuevas herramientas o asistentes de IA (`modules/llm-ai-security.md`).
-
-### Fase F — Reproducción mínima local y reporte de alta señal
-- **PoC mínimo y aislado:** añade un test unitario limpio al harness del propio proyecto (sin modificar el código bajo prueba) que incluya **dos casos lado a lado**:
-  1. **Control sano (`control_*`):** entrada o flujo legítimo que demuestra el comportamiento esperado.
-  2. **Caso vulnerable (`issue_*`):** misma estructura variando únicamente el campo/condición raíz, demostrando la violación de la invariante (R39).
-- **Remediación mínima en el origen:** propone el cambio más pequeño y limpio en el último punto de decisión confiable, alineado con los patrones del propio repositorio.
+1. **Cuentas de prueba aisladas exclusivamente:** en productos vivos (Facebook, Instagram, Threads, Meta Business Suite, Quest/Horizon, WhatsApp test flows, OAuth apps), opera **únicamente con cuentas de prueba oficiales (*Whitehat Test Accounts*) o cuentas propias aisladas** con identificadores aleatorios neutrales (R51). **Detente en el primer instante** en que demuestres acceso cruzado entre tu `Test Account A` (víctima propia) y tu `Test Account B` (atacante propio). Jamás toques cuentas ni datos de terceros.
+2. **Cero ruido automatizado contra infraestructura viva:** los WAFs y sistemas anti-abuso de Meta bloquean barridos automatizados. El análisis masivo se ejecuta **100 % en local** sobre repositorios clonados (`trazer.py audit-src`), SDKs/clientes y tests unitarios; contra endpoints vivos solo se envían peticiones diferenciales puntuales y manuales (`http_workbench.py diff`) entre tus propias cuentas de test.
+3. **Estándar «Cero AI Slop» (100 % verificado o no sale):** Meta penaliza severamente reportes teóricos o generados sin validación real. Ningún hallazgo se exporta sin:
+   - Traza exacta `entrada -> transformación -> sumidero (archivo:línea)` o flujo HTTP reproducible paso a paso.
+   - Supervivencia a refutación por un segundo agente escéptico (`bounty challenge`, `verifier != proposer`).
+   - Prueba reproducible con **control negativo R39** (`bounty prove`, hashes SHA-256 distintos).
+4. **Doble filtro anti-duplicados:** ejecuta `trazer.py audit-src dedup` + revisión de GHSA, issues cerrados, PRs abiertos y commits recientes en `main` **antes** de profundizar y **el mismo día** del envío.
 
 ---
 
-## 3. Checklist final antes de enviar cualquier reporte
+## 2. Las 4 Superficies de Mayor Retorno en Meta & VRP Modernos
 
-- [ ] Asset explícitamente **in-scope** en la versión o commit actual.
-- [ ] Alineado con el *threat model* del proyecto (sin precondiciones irreales ni *self-impact*).
-- [ ] Traza `archivo:línea` verificada en el código actual (o flujo HTTP completo con cuentas propias).
-- [ ] Reproducción mínima ejecutable + **control negativo** (R39) + transcript limpio guardado.
-- [ ] Revisión **anti-duplicados** hecha el mismo día (advisories, PRs, issues, changelog).
-- [ ] Remediación concreta y mínima propuesta.
-- [ ] Cero datos reales de terceros y cero secretos locales en evidencias o logs.
+### Superficie 1 — Repositorios Open-Source, Motores y Compiladores en Scope
+Donde la combinación `source_auditor.py` + `bounty_pipeline.py` + ejecución local tiene ventaja máxima y cero fricción de red:
+- **Motores JS, Bytecode, JSI y Bridges Nativos (C/C++/Rust):** decodificadores de bytecode, validación de cabeceras/offsets, conversión de tipos entre JS y objetos nativos (`HostObject`), aritmética de capacidades antes de reservar memoria (`UNBOUNDED_ALLOC_DOS` / `MEMORY_UNSAFE_FFI`), ciclo de vida en recargas o cierres asíncronos.
+- **Infraestructura en Rust / Go / C++ (parsers, compresión, serialización, VCS/build, protocolos):** divergencias entre la especificación/librería de referencia y el parser propio (`ARCH-SPEC-ALLOC-01`), desincronización entre `validate()` e iteradores/consumidores `unsafe` (`ARCH-VALIDATOR-GAP-02`) y saturación de colas acotadas (`ARCH-QUEUE-EVICT-03`).
+- **Stacks de IA, Cargadores de Modelos y Herramientas de Agentes (Python/C++/TS):** deserialización insegura de pesos/artefactos, traversals al extraer paquetes/archivos (`PATH_ARCHIVE_FS`), SSRF en conectores/webhooks y ejecución de herramientas con permisos excesivos.
+
+### Superficie 2 — Autorización Multi-Rol y GraphQL en Entornos Business / Multi-Tenant
+En plataformas endurecidas, los fallos clásicos de inyección son raros; las recompensas altas están en **asimetrías de permisos sobre grafos de objetos**:
+- **Asimetría Query vs. Mutation / UI vs. GraphQL directo (`ARCH-GRAPHQL-VIEWER-04`):** la interfaz web oculta el botón o la query filtra por `viewer`, pero una mutación GraphQL hermana, endpoint por lotes (*batch*) o versión móvil legacy acepta un `asset_id`, `ad_account_id`, `page_id`, `workspace_id` o `org_id` secundario validando solo sesión activa (`viewer != null`) sin comprobar rol sobre ese objeto secundario.
+- **Permisos residuales tras revocación (`ARCH-STATE-REVOCATION-05`):** invitar a `Test Account B` a un activo de `Test Account A` -> `B` crea un token, borrador programado, webhook, integración OAuth o suscripción -> `A` elimina a `B` -> verificar si `B` conserva capacidad de lectura o mutación a través del recurso derivado.
+
+### Superficie 3 — Flujos Cross-App, OAuth/SSO, WebViews y Puentes `postMessage`
+- **Diferenciales de validación en `redirect_uri` y orígenes (`ARCH-CROSS-ORIGIN-BRIDGE-07`):** discrepancias de parser URL, coincidencias de prefijo/subcadena en orígenes confiables, pérdida o falta de ligadura de `state`/PKCE al enlazar cuentas entre dominios/apps de la misma familia, y puentes JS expuestos en WebViews móviles.
+
+### Superficie 4 — Asistentes de IA, Conectores RAG y Fronteras de Memoria
+- Cruza siempre con `modules/llm-ai-security.md`: inyección indirecta desde contenido externo no confiable (documentos, mensajes, previews web) que fuerza invocación de herramientas con efecto de estado o filtración de contexto privado entre sesiones/usuarios (`ARCH-AI-TOOL-BOUNDARY-08`).
+
+---
+
+## 3. Pipeline Operativo Ejecutable v2.0 (6 Fases + Motores Deterministas)
+
+### Fase A — Inicialización ROE, Threat Model y Diff-Hunting (solo lectura)
+1. Lee `SECURITY.md` y extrae las **promesas explícitas de seguridad** del proyecto.
+2. Inicializa el ledger fail-closed y escanea parches recientes (donde suelen quedar variantes hermanas sin cubrir):
+   ```bash
+   python -B trazer.py bounty init --db ./bounty.db --program meta-target --preset meta-whitehat --scope <repo_o_asset>
+   python -B trazer.py diff-hunt <ruta_repo_local> --limit 40
+   ```
+
+### Fase B — Escaneo Determinista de Superficie y Fronteras (`source_auditor.py`)
+Filtra miles de archivos hasta los 15–25 puntos calientes reales (priorizando código de producción **no cubierto por fuzzers** donde cruzan parsers + memoria o GraphQL + permisos):
+```bash
+python -B trazer.py audit-src surface <ruta_repo_local> --top 20
+```
+
+### Fase C — Caza Automática de Variantes y Memoria de Arquetipos
+1. Detecta funciones/resolvers hermanos donde el equipo aplicó una guardia de seguridad en la mayoría de pares pero la olvidó en un outlier (soporta AST en Python y bloques en Rust/Go/C++/TS/Java/PHP, ignorando comentarios `# TODO`):
+   ```bash
+   python -B trazer.py audit-src variants <ruta_repo_local> --auto
+   python -B trazer.py audit-src variants <ruta_repo_local> --guard "check_permission|validate_bounds"
+   ```
+2. Cruza las señales observadas contra la memoria de arquetipos y **trampas de falsos positivos**:
+   ```bash
+   python -B trazer.py memory match --signals "<sinks_y_keywords>" --lang <lenguaje>
+   ```
+3. Si el repositorio es grande (>50k LOC), particiona el trabajo en subagentes paralelos aislados (`ops/multi-agent-bounty.md`):
+   ```bash
+   python -B trazer.py bounty shard --db ./bounty.db --program meta-target --repo <ruta_repo_local> --workers 4
+   ```
+
+### Fase D — Propuesta + Refutación Adversarial Obligatoria en 2 Agentes
+1. **Agente Investigador (`hunter_w1`):** registra la hipótesis con traza cerrada hasta `archivo:línea`:
+   ```bash
+   python -B trazer.py bounty propose --db ./bounty.db --program meta-target --agent hunter_w1 \
+     --title "<título preciso>" --asset <repo> --commit <sha> \
+     --promise "<invariante explícita violada>" --source "<entrada no confiable>" \
+     --sink "<ruta/archivo:línea>" --trace "Paso 1|Paso 2|Paso 3"
+   ```
+2. **Agente Verificador Escéptico (`verifier_skeptic` != `hunter_w1`):** intenta refutar la traza revisando middlewares aguas arriba, tipos, `SECURITY.md` y auto-impacto. SQLite rechaza por `CHECK` cualquier intento de que el mismo agente valide su propio hallazgo:
+   ```bash
+   python -B trazer.py bounty challenge --db ./bounty.db --claim <CLM-ID> --verifier verifier_skeptic \
+     --upstream-check "<middlewares/validadores revisados>" --threat-model-ok 1 --not-self-impact 1 \
+     --verdict SURVIVED --notes "<por qué ninguna capa previa bloquea el flujo>"
+   ```
+
+### Fase E — Validación Multi-Rol en Apps Vivas (cuando el target es Web / API / GraphQL)
+Construye la matriz `(Cuenta Test A propietaria, Cuenta Test A rol menor, Cuenta Test B externa) × (Mutación / ID secundario)` con `resources/scripts/http_workbench.py` (`diff`), verificando siempre estado antes/después con sesión fresca (R39).
+
+### Fase F — Control Negativo R39, Deduplicación y Exportación Bloqueada
+1. Ejecuta el control anti-duplicados local + verificación de PRs/GHSA upstream:
+   ```bash
+   python -B trazer.py audit-src dedup <ruta_repo_local> --query "<palabras_clave_técnicas>"
+   ```
+2. Ejecuta dos casos lado a lado en el harness local (`control_*` sano vs `issue_*` vulnerable) y sella la prueba diferencial (SQLite bloquea `prove` si el claim no está en `SURVIVED` o si ambos hashes coinciden):
+   ```bash
+   python -B trazer.py bounty prove --db ./bounty.db --claim <CLM-ID> \
+     --pos-cmd "<cmd_caso_vulnerable>" --pos-out "<salida_real_vulnerable>" \
+     --neg-cmd "<cmd_control_sano>" --neg-out "<salida_real_control>" \
+     --dedup CLEAR_LOCAL --no-pii 1 --patch "<diff_mínimo_en_raíz>"
+   python -B trazer.py bounty report --db ./bounty.db --claim <CLM-ID> --out ./submission-report.md
+   ```
+
+---
+
+## 4. Checklist Final Anti-Rechazo (Meta Whitehat / VRP)
+
+- [ ] Asset y versión/commit explícitamente **in-scope** según las reglas vigentes del programa.
+- [ ] Promesa de seguridad violada dentro del *threat model* oficial (cero `FP-TRUSTED-CALLER-02`, cero `FP-SELF-IMPACT-01`).
+- [ ] Refutación adversarial superada por un agente independiente (`SURVIVED` en `bounty_challenges`).
+- [ ] Reproducción mínima ejecutable + **control negativo R39** con hashes distintos (`PROVEN` en `bounty_claims`).
+- [ ] Deduplicación verificada el mismo día (`audit-src dedup` + GHSA + PRs abiertos + issues recientes).
+- [ ] Parche mínimo en causa raíz incluido y cero datos de usuarios reales en logs o capturas.

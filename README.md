@@ -6,7 +6,7 @@
 
 ### Red Hunter · Evidence-Driven Offensive Security Engine · Self-Auditing Agent Runtime
 
-**A portable, doctrine-governed offensive security engine for AI coding agents** (`SKILL.md` + 15,450+ lines of stdlib-first Python 3 tooling + 31-table SQLite WAL governance ledger). Built to turn LLM agents into disciplined, fail-closed, auditable red-team operators for **authorized engagements**.
+**A portable, doctrine-governed offensive security &amp; bug bounty auditing engine for AI coding agents** (`SKILL.md` + `SKILL-LITE.md` + 17,000+ lines of stdlib-first Python 3 tooling + zero-dependency stdio MCP server + 31-table engagement &amp; multi-agent bounty SQLite WAL ledgers). Built to turn LLM agents into disciplined, fail-closed, auditable operators for **authorized engagements and top-tier Bug Bounty / VRP source auditing**.
 
 <br>
 
@@ -18,7 +18,7 @@
 
 <br>
 
-<sub>26 Python engines + unified CLI · 14 domain modules · 8 operational doctrines · 31 execution recipes · 106 signals · 109 vectors · 31-table SQLite WAL ledger</sub>
+<sub>30 Python engines + unified CLI + native MCP server · 14 domain modules · 9 operational doctrines · 34 execution recipes · 106 signals · 109 vectors · 14/14 causal guardians</sub>
 
 <br>
 
@@ -53,7 +53,7 @@
   - [3. Verification Oracles &amp; Anti-Hallucination Controls](#3-verification-oracles--anti-hallucination-controls)
   - [4. Domain Playbooks (13 Modules)](#4-domain-playbooks-13-modules)
   - [5. Patterns Library &amp; Execution Recipes](#5-patterns-library--execution-recipes)
-- [Python Tooling Suite (26 Scripts · 15,453 Lines)](#python-tooling-suite-26-scripts--15453-lines)
+- [Python Tooling Suite (30 Scripts + Native MCP Server)](#python-tooling-suite-30-scripts--native-mcp-server)
 - [Installation](#installation)
 - [Quick Start &amp; Offline Verification](#quick-start--offline-verification)
 - [Validation Status &amp; Regression Guardians](#validation-status--regression-guardians)
@@ -141,7 +141,7 @@ Trazer assumes both that **the target is scoped** and that **the target may be h
 | Module | Lines | Scope &amp; Key Techniques |
 |---|---:|---|
 | [`modules/decision-tree.md`](modules/decision-tree.md) | 93 | Master evidence-to-module routing tree (loaded alongside `SKILL.md`) |
-| [`modules/bug-bounty-source.md`](modules/bug-bounty-source.md) | 60 | Dedicated Bug Bounty &amp; Source-First mode (Meta/Google VRP/OSS): zero aggressive scans, Whitehat test accounts, diff-hunting, GraphQL/authz multi-role testing, anti-duplication checklist |
+| [`modules/bug-bounty-source.md`](modules/bug-bounty-source.md) | 118 | v2.0 Meta Whitehat &amp; OSS VRP playbook: zero aggressive scans, AST/variant static hunting, 2-agent adversarial refutation, GraphQL/multi-tenant ACL matrices, R39 proof gate |
 | [`modules/web-app.md`](modules/web-app.md) | 227 | Deep HTTP/API auditing: JS/source-map harvesting, GraphQL, auth/session logic, IDOR/BOLA, mass assignment, SSRF, SSTI, SQLi/NoSQLi/CMDi, race conditions |
 | [`modules/bypass-matrix.md`](modules/bypass-matrix.md) | 286 | WAF/CDN fingerprinting (Cloudflare, AWS WAF, F5, Imperva, Akamai, Varnish), bypass families F1–F9, HTTP/2 &amp; TE desync (`H2.CL`, `H2.TE`, `0.CL`), cache poisoning/deception, SSRF parser differentials |
 | [`modules/llm-ai-security.md`](modules/llm-ai-security.md) | 126 | Direct &amp; indirect prompt injection, tool/MCP abuse, RAG poisoning, system prompt &amp; data exfiltration, agent trust-boundary testing |
@@ -157,25 +157,27 @@ Trazer assumes both that **the target is scoped** and that **the target may be h
 
 ### 5. Patterns Library &amp; Execution Recipes
 
-- **Operational Doctrines (`ops/`, 8 files):** `alignment-grids.md` (MITRE ATT&amp;CK v20.1, OWASP WSTG, formal ROE template), `route-planner.md`, `verification-oracles.md`, `opsec.md`, `orchestrator-doctrine.md`, `debug-and-finish.md`, `reporting.md`, `doctrine-index.md`.
+- **Operational Doctrines (`ops/`, 9 files) + Lean Subagent Kernel (`SKILL-LITE.md`):** `multi-agent-bounty.md` (4-role sharded swarm &amp; SQLite-enforced adversarial refutation), `alignment-grids.md` (MITRE ATT&amp;CK v20.1, OWASP WSTG, formal ROE template), `route-planner.md`, `verification-oracles.md`, `opsec.md`, `orchestrator-doctrine.md`, `debug-and-finish.md`, `reporting.md`, `doctrine-index.md`.
 - **Patterns Library (`resources/patterns-library/`):**
   - `signals.md` — 106 cross-stack diagnostic signals across 9 sections.
   - `vectors.md` — 109 service vectors across 20 service categories.
+  - `bounty-archetypes.json` — Verified source-audit bug archetypes &amp; false-positive traps (`pattern_memory.py`).
   - `stacks/` — Deep stack playbooks (`web-app-stacks.md`, `ad-fullchain.md`, `linux-services-privesc.md`, `federation-chat-integrations.md`).
-- **Execution Recipes (`resources/recipes/`, 31 `KB-*.md` files):** Versioned, field-verified recipes with exact preconditions, typed argv commands, expected outputs, positive/negative oracles, and documented failure modes (indexed in [`resources/recipes/README.md`](resources/recipes/README.md)).
+- **Execution Recipes (`resources/recipes/`, 34 `KB-*.md` files):** Versioned, field-verified recipes with exact preconditions, typed argv commands, expected outputs, positive/negative oracles, and documented failure modes (indexed in [`resources/recipes/README.md`](resources/recipes/README.md)).
 
 ---
 
-## Python Tooling Suite (26 Scripts · 15,453 Lines)
+## Python Tooling Suite (30 Scripts + Native MCP Server)
 
-All scripts live in [`resources/scripts/`](resources/scripts/) and are built on Python 3 standard libraries where possible for zero-friction portability:
+All scripts live in [`resources/scripts/`](resources/scripts/) and are built on Python 3 standard libraries for zero-friction portability:
 
 | Category | Scripts | Purpose |
 |---|---|---|
+| **Bounty &amp; Multi-Agent v2.0** | `source_auditor.py`, `bounty_pipeline.py`, `pattern_memory.py`, `trazer_mcp.py` | AST &amp; brace-span static trust-boundary/variant hunter (`# TODO`-aware), multi-agent sharding &amp; SQLite adversarial refutation (`verifier != proposer`), cross-engagement archetype/FP memory, zero-dependency stdio MCP server |
 | **Governance &amp; Scope** | `init_engagement.py`, `init_engagement.sql`, `governance_ledger.py`, `engagement_runner.py`, `scope_guard.py`, `platform_gov.py` | 31-table SQLite WAL ledger, fail-closed ROE/scope evaluation, 7-role RBAC, two-person approvals, emergency pause |
 | **Decision &amp; Coverage** | `route_rank.py`, `signal_matcher.py`, `vector_matrix.py`, `patrol.py`, `target_hunt.py`, `metrics.py` | Attack-graph scoring v2, signal/vector matching, round closure, target registry ranking, denominator-backed metrics |
 | **Testing &amp; Oracles** | `http_workbench.py`, `smuggle_probe.py`, `spa_harvest.py`, `portscan.py`, `session_manager.py`, `telnet_client.py`, `smb_backup_read.py`, `read_ext4.py` | Differential HTTP testing (R39), loopback HTTP desync bench, static SPA endpoint harvester, scoped TCP scanner, session/protocol clients |
-| **Safety &amp; QA** | `artifact_guard.py`, `output_sanitizer.py`, `proof_capsule.py`, `doctrine_lint.py`, `regression_harness.py`, `passat1_eval.py`, `bootstrap_portable.py` | Command-level artifact guard, output sanitization, SHA-256 proof capsules, doctrine linting, 10-guardian causal regression harness |
+| **Safety &amp; QA** | `artifact_guard.py`, `output_sanitizer.py`, `proof_capsule.py`, `doctrine_lint.py`, `regression_harness.py`, `passat1_eval.py`, `bootstrap_portable.py` | Command-level artifact guard, output sanitization, SHA-256 proof capsules, doctrine linting, 14-guardian causal regression harness |
 
 ---
 
@@ -209,14 +211,16 @@ git clone https://github.com/davidrscout/trazer.git ~/.claude/skills/trazer
 Every verification command below runs **100% locally and offline** (no external targets contacted):
 
 ```bash
-# 1. Verify doctrine coherence, rule numbering, and live internal references
-python -B trazer.py lint
+# 1. Run doctrine linter + all 14 causal regression guardians in one command
+python -B trazer.py check
 
-# 2. Run the full 10-guardian causal regression harness
-python -B trazer.py test
+# 2. Scan a local repository for trust-boundary hotspots & missing-guard sibling variants
+python -B trazer.py audit-src surface /path/to/repo --top 15
+python -B trazer.py audit-src variants /path/to/repo --auto
 
-# 3. Query known attack vectors for a service fingerprint
-python -B trazer.py vectors --obs "nginx 1.24"
+# 3. Query cross-engagement bug archetypes & false-positive traps, or start MCP server
+python -B trazer.py memory match --signals "graphql mutation viewer org_id" --lang python
+python -B trazer.py mcp
 ```
 
 Example output from `vector_matrix.py --obs "nginx 1.24"`:
@@ -235,22 +239,26 @@ Servicios detectados (3): WEB — auth y acceso (80/443/8080/…), WEB — inyec
 
 ## Validation Status &amp; Regression Guardians
 
-Trazer ships with automated CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) and a 10-guardian causal regression harness (`resources/scripts/regression_harness.py`):
+Trazer ships with automated CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) and a 14-guardian causal regression harness (`resources/scripts/regression_harness.py`):
 
 | Check / Guardian | What It Verifies | Status |
 |---|---|---|
-| `compileall` (26 scripts) | Clean Python 3.12 bytecode compilation across all 15,453 lines | Verified in CI |
-| `doctrine_lint.py` | Formula consistency, rule completeness, live file references, doctrine index sync | Verified in CI |
+| `compileall` (30 scripts) | Clean Python 3.12 bytecode compilation across the full stdlib engine suite | Verified in CI |
+| `doctrine_lint.py` | Formula consistency, rule completeness, live file references, UTF-8/LF hygiene | Verified in CI |
 | `G1_SCORING_V2_MATH` | Monotonicity across 6 axes, bonus cap (`<= 0.30`), canonical score ordering | Passing |
 | `G2_LOCKOUT_TRIFASICO_CANARY` | Distinguishes `FP-200OK`, lockout/429, witness-blocked, and authenticated markers | Passing |
 | `G3_R51_RANDOM_IDENTITY` | 120 unique cross-engagement identities + 9 R51 personal-identifier rejections | Verified in CI |
 | `G4_R52_ANTI_WORD_SALAD` | Audits all `.md` files in the repo for generative degeneration (0 hits) | Verified in CI |
 | `G5_MOTOR_ERROR_CANONICAL` | `F2`/`F5`/`F1` error-to-decision integrity, R42/R46 gates, Host ≠ Target boundary | Verified in CI |
 | `G6_SIGNALS_TRACEABILITY` | 106 signals across 9 sections and 95 stack#pattern references valid | Passing |
-| `G7_RECIPES_SECTIONS` | All 31 `KB-*.md` recipes conform to required R48 headers | Passing |
+| `G7_RECIPES_SECTIONS` | All 34 `KB-*.md` recipes conform to required R48 headers | Passing |
 | `G8_TOOL_REGISTRY` | All 13 `TR-*` tool registry IDs unique and schema-valid | Passing |
 | `G9_SQLITE_31_CONTRACT` | 31 tables, WAL, `FK=1`, R42 `CHECK`, R39 `TRIGGER`, and dual-approval active | Passing |
 | `G10_SCOPE_FAIL_CLOSED` | Missing DB, `PAUSED`/`HIBERNATED`, apex vs wildcard, URL/port, IDNA, CIDR checks | Passing |
+| `G11_SOURCE_AUDITOR_AST_VARIANTS` | Python AST + Rust brace variant hunter (`# TODO` comment trap immune) + dedup | Verified in CI |
+| `G12_BOUNTY_ADVERSARIAL_SQLITE` | Multi-agent sharding + 4 SQLite negative gates (`verifier != proposer`, R39 diff hash) | Verified in CI |
+| `G13_PATTERN_MEMORY_ARCHETYPES` | Cross-engagement bug-archetype ranking, FP trap warnings, and local learning | Verified in CI |
+| `G14_MCP_STDIO_PROTOCOL` | Zero-dependency JSON-RPC 2.0 MCP server (`2024-11-05`, 11 tools, error isolation) | Verified in CI |
 
 ---
 

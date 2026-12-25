@@ -1,0 +1,109 @@
+{
+  "schema_version": "2.0.0",
+  "archetypes": [
+    {
+      "id": "ARCH-SPEC-ALLOC-01",
+      "title": "Spec-Divergence Unbounded Allocation / Amplification",
+      "languages": ["go", "rust", "c_cpp", "python", "java_kotlin"],
+      "keywords": ["decompress", "lzma", "zstd", "zlib", "header", "dictionary", "with_capacity", "make", "allocation", "rfc", "spec", "frame", "length"],
+      "prior_boost": 0.28,
+      "mechanism": "Decoder or binary parser accepts header parameters rejected by the RFC or reference library, computing an exponential or attacker-controlled allocation from a tiny input.",
+      "audit_playbook": "Compare every header field constraint against the reference C/RFC implementation line-by-line; check maximum input-to-memory amplification ratio before payload bytes are read."
+    },
+    {
+      "id": "ARCH-VALIDATOR-GAP-02",
+      "title": "Validator-Consumer Invariant Desync (Zero-Copy / Archive / FFI)",
+      "languages": ["rust", "c_cpp", "go"],
+      "keywords": ["unsafe", "validate", "bytecheck", "archive", "offset", "pointer", "iterator", "btree", "slice", "from_raw_parts", "transmute", "ffi", "jni"],
+      "prior_boost": 0.30,
+      "mechanism": "Validation pass checks structural invariants along primary tree/array edges, while consumer/iterator traverses a secondary link, count, or sibling pointer never visited by the validator.",
+      "audit_playbook": "List every pointer, offset, and length dereferenced in `unsafe` consumer paths; prove each one is dominated by an explicit bounds/ownership check in the validator."
+    },
+    {
+      "id": "ARCH-QUEUE-EVICT-03",
+      "title": "Bounded-Queue Eviction of Accountability or Security Evidence",
+      "languages": ["rust", "go", "c_cpp", "java_kotlin"],
+      "keywords": ["consensus", "bft", "evidence", "misbehavior", "slash", "queue", "bucket", "cap", "evict", "limit", "buffer", "peer", "revocation"],
+      "prior_boost": 0.25,
+      "mechanism": "A per-round or per-actor bounded container mixes low-cost unprivileged records with high-priority security/accountability evidence, allowing pre-filling to silently drop critical evidence.",
+      "audit_playbook": "Check every bounded map/vec in protocol state machines: can an untrusted peer saturate the quota with benign variants before critical evidence arrives?"
+    },
+    {
+      "id": "ARCH-GRAPHQL-VIEWER-04",
+      "title": "GraphQL / Multi-Tenant Mutation Viewer-ACL Asymmetry",
+      "languages": ["python", "ts_js", "php_hack", "go", "java_kotlin", "rust"],
+      "keywords": ["graphql", "mutation", "resolver", "viewer", "tenant", "org_id", "workspace", "business", "account_id", "permission", "acl", "privacy", "idor"],
+      "prior_boost": 0.30,
+      "mechanism": "Queries or primary UI flows enforce viewer/tenant privacy policies, while a sibling GraphQL mutation, batch endpoint, or legacy mobile API checks authentication (`viewer != null`) without verifying object ownership or role on secondary IDs.",
+      "audit_playbook": "Run `trazer.py audit-src variants --auto` on mutation resolvers; test `(Tenant A object_id) x (Tenant B / lower-role test account)` on every secondary ID argument."
+    },
+    {
+      "id": "ARCH-STATE-REVOCATION-05",
+      "title": "Lifecycle & Revocation Residual Access Across Surfaces",
+      "languages": ["python", "ts_js", "php_hack", "go", "java_kotlin"],
+      "keywords": ["revoke", "remove", "member", "invite", "transfer", "ownership", "token", "webhook", "session", "oauth", "refresh", "scheduled", "draft"],
+      "prior_boost": 0.24,
+      "mechanism": "Revoking a user role, partner asset link, or workspace invitation terminates UI access, but derived tokens, webhooks, background tasks, or live GraphQL subscriptions retain access.",
+      "audit_playbook": "Map the full state machine `invite -> accept -> create async resource -> revoke role -> replay action` using isolated test accounts only."
+    },
+    {
+      "id": "ARCH-PARTIAL-FIX-06",
+      "title": "Incomplete Security Fix / Unpatched Sibling Route",
+      "languages": ["python", "rust", "go", "c_cpp", "ts_js", "java_kotlin", "php_hack"],
+      "keywords": ["commit", "patch", "fix", "cve", "ghsa", "bypass", "v1", "v2", "batch", "legacy", "import", "export"],
+      "prior_boost": 0.27,
+      "mechanism": "A recent security commit patches one entrypoint or type variant while an equivalent batch, streaming, mobile, or legacy sibling path remains unguarded.",
+      "audit_playbook": "Run `trazer.py diff-hunt` to locate recent security fixes, extract the added guard, and run `trazer.py audit-src variants --guard <symbol>`."
+    },
+    {
+      "id": "ARCH-CROSS-ORIGIN-BRIDGE-07",
+      "title": "OAuth / WebView / postMessage Origin & Redirect Confusion",
+      "languages": ["ts_js", "java_kotlin", "python", "php_hack"],
+      "keywords": ["oauth", "redirect_uri", "postmessage", "origin", "webview", "deeplink", "intent", "bridge", "state", "pkce", "cors"],
+      "prior_boost": 0.25,
+      "mechanism": "Origin or redirect validation relies on substring/prefix matching, permissive URL parser differentials, or unverified postMessage senders across iframe/WebView bridges.",
+      "audit_playbook": "Compare URL parser used during validation vs. redirection; verify exact scheme+host+port equality and cryptographic state/nonce binding."
+    },
+    {
+      "id": "ARCH-AI-TOOL-BOUNDARY-08",
+      "title": "Indirect Prompt Injection Across Privileged Agent Tool Boundary",
+      "languages": ["python", "ts_js", "rust", "go"],
+      "keywords": ["llm", "agent", "mcp", "tool", "rag", "connector", "plugin", "prompt", "context", "memory", "summarize"],
+      "prior_boost": 0.23,
+      "mechanism": "Untrusted external content ingested by an AI feature (document, email, issue, web preview) crosses into privileged tool invocation or cross-tenant memory retrieval without user confirmation.",
+      "audit_playbook": "Trace untrusted data sources into tool-enabled contexts; verify hard server-side authorization and explicit user confirmation gates on state-changing or data-egress tools."
+    }
+  ],
+  "fp_traps": [
+    {
+      "id": "FP-SELF-IMPACT-01",
+      "title": "Self-Impact / Self-XSS / Client-Only Tampering",
+      "keywords": ["xss", "header", "cookie", "localstorage", "console", "devtools", "self", "csrf"],
+      "rejection_reason": "Requires the victim to attack themselves or paste payloads locally without any cross-user delivery or privilege boundary crossing."
+    },
+    {
+      "id": "FP-TRUSTED-CALLER-02",
+      "title": "Out-of-Threat-Model Trusted Input (CLI / Local Config / Explicit `unsafe fn`)",
+      "keywords": ["cli", "config", "env", "unsafe", "admin", "local", "flag"],
+      "rejection_reason": "Input comes from a local administrator, trusted build config, or an explicitly marked `unsafe fn` whose documented safety contract shifts precondition checks to the caller."
+    },
+    {
+      "id": "FP-UPSTREAM-MIDDLEWARE-03",
+      "title": "Ignored Upstream Router / Middleware / Privacy Layer Guard",
+      "keywords": ["graphql", "mutation", "resolver", "auth", "permission", "endpoint", "idor", "route"],
+      "rejection_reason": "Internal handler lacks an inline check, but every reachable router/schema entrypoint enforces authentication, ACLs, or EntPrivacy upstream."
+    },
+    {
+      "id": "FP-CLIENT-BUNDLE-INFO-04",
+      "title": "Public Client Bundle Identifiers / Feature Flags Without Server Impact",
+      "keywords": ["bundle", "js", "sourcemap", "api_key", "flag", "route", "endpoint"],
+      "rejection_reason": "Exposing route names, public SDK identifiers, or UI feature flags in JavaScript bundles is not vulnerable unless server-side authorization fails."
+    },
+    {
+      "id": "FP-UNPROVEN-THEORETICAL-05",
+      "title": "Unreproduced Theoretical Race / Overflow Guarded by Runtime or DB",
+      "keywords": ["race", "overflow", "integer", "deadlock", "memory", "dos", "alloc"],
+      "rejection_reason": "Static reading claims overflow or race, but runtime bounds checks, checked arithmetic, or database transactions/constraints prevent exploitation in real execution."
+    }
+  ]
+}

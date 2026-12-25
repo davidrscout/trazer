@@ -28,10 +28,10 @@
 
 ## Qué incluye Trazer
 
-- **Doctrina operativa completa ([`SKILL.md`](SKILL.md)):** flujo maestro de Fase 0 a Reporte, aislamiento estricto **Host ≠ Target (R14/R20)**, prohibición de fuerza bruta especulativa (**R15**), *puertas antes que llaves* (**R16/R17**), Modo Investigación (**R18**), oráculos triples con control negativo (**R39**) e identidad aleatoria por engagement (**R51**).
-- **14 módulos de dominio ([`modules/`](modules/)):** Web/API, Bug Bounty & Source-First, Bypass Matrix & HTTP Desync, LLM/AI Security, Active Directory, Cloud/Containers, Mobile/Hardware, Firmware/Binary, Privesc Linux/Windows, GUI Web Lane (Playwright MCP), Intel Web compartimentada, Entry Points, Red Ops Infra y Decision Tree.
-- **8 doctrinas operativas ([`ops/`](ops/))** y **31 recetas verificadas ([`resources/recipes/`](resources/recipes/))**.
-- **26 motores Python + CLI unificado ([`trazer.py`](trazer.py)):** ledger SQLite WAL de 31 tablas, guardias de alcance *fail-closed*, RBAC de 7 roles con doble aprobador, cápsulas de evidencia SHA-256, `doctrine_lint.py` y harness causal de 10 guardianes (`regression_harness.py`).
+- **Doctrina operativa completa ([`SKILL.md`](SKILL.md)) + Kernel ligero para subagentes ([`SKILL-LITE.md`](SKILL-LITE.md)):** flujo maestro de Fase 0 a Reporte, aislamiento estricto **Host ≠ Target (R14/R20)**, prohibición de fuerza bruta especulativa (**R15**), *puertas antes que llaves* (**R16/R17**), Modo Investigación (**R18**), oráculos triples con control negativo (**R39**) e identidad aleatoria por engagement (**R51**).
+- **14 módulos de dominio ([`modules/`](modules/)):** incluye el nuevo playbook v2.0 de **Meta Whitehat & OSS VRP** ([`modules/bug-bounty-source.md`](modules/bug-bounty-source.md)), Web/API, Bypass Matrix & HTTP Desync, LLM/AI Security, Active Directory, Cloud/Containers, Mobile/Hardware, Firmware/Binary, Privesc Linux/Windows, GUI Web Lane (Playwright MCP), Intel Web compartimentada, Entry Points, Red Ops Infra y Decision Tree.
+- **9 doctrinas operativas ([`ops/`](ops/))** — incluyendo enjambre multi-agente [`ops/multi-agent-bounty.md`](ops/multi-agent-bounty.md) — y **34 recetas verificadas ([`resources/recipes/`](resources/recipes/))**.
+- **30 motores Python + CLI unificado ([`trazer.py`](trazer.py)) + Servidor MCP nativo (`trazer.py mcp`):** analizador estático AST/variantes (`source_auditor.py`), pipeline multi-agente con refutación adversarial forzada en SQLite (`bounty_pipeline.py`), memoria de arquetipos y trampas de falso positivo (`pattern_memory.py`), ledger SQLite WAL de 31 tablas y harness causal de **14 guardianes + 6 mutaciones** (`regression_harness.py`).
 
 ## Instalación rápida
 

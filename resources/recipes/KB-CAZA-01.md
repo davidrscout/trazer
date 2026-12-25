@@ -2,7 +2,7 @@
 Estado: ✅ VERIFICADA | Origen: episodio lab-web-cf (el target target introducido manualmente por el operador) + patrón ya probado en el ecosistema (`/cve-hunt` cola TARGETS.md + criterios fase 0 + NONSTOP + notificación al cambiar de target; `hackerone/AGENTS.md` intel previa) | Última prueba: 2026-12-25
 
 ## ¿Cuándo? (señal-disparo exacta)
-El prompt de engagement NO trae target: «lanza un pentest», «ataca algo», «modo caza», o un blanco vago sin dominio/host. Dispara en FASE 0 punto 1. NO dispara cuando David dio dominio explícito o el registro está vacío (entonces sí se pregunta).
+El prompt de engagement NO trae target: «lanza un pentest», «ataca algo», «modo caza», o un blanco vago sin dominio/host. Dispara en FASE 0 punto 1. NO dispara cuando el operador dio dominio explícito o el registro está vacío (entonces sí se pregunta).
 
 ## Precondiciones verificables
 - `resources/targets/targets.md` existe con ≥1 fila `COLA`/`ACTIVO` — el registro ES el pool (R51: repo = memoria portable; la skill viaja sola y el target no conoce al operador).
@@ -11,7 +11,7 @@ El prompt de engagement NO trae target: «lanza un pentest», «ataca algo», «
 
 ## Ejecución exacta (argv tipado)
 ```bash
-cd "<raíz de la skill>"   # canónica: C:/Users/ADMIN/Desktop/trazer
+cd "<raíz de la skill>"   # canónica: ~/.claude/skills/trazer
 python -B resources/scripts/target_hunt.py --db "./pentest-example/engagement.db"   # ranking humano + señal de rotación
 python -B resources/scripts/target_hunt.py --include-activo --json                              # machine-readable
 python -B resources/scripts/target_hunt.py --log-db "<db>" --eng <engagement_id>                # + fila en decisions

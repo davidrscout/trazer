@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Trazer (Red Hunter) — Unified CLI entrypoint.
+"""Trazer (Red Hunter) v2.0 — Unified CLI & MCP Entrypoint.
 
 Wraps Trazer's portable Python 3 tooling behind a single ergonomic command,
-plus built-in offline verification (`check`) and read-only local repository
-security-commit inspection (`diff-hunt`) for source-first auditing.
+including v2.0's deterministic AST/variant static auditor (`audit-src`),
+multi-agent adversarial bounty pipeline (`bounty`), cross-engagement pattern
+memory (`memory`), and zero-dependency stdio MCP server (`mcp`).
 Authorized security testing and offline verification only (see LEGAL.md).
 """
 
@@ -21,7 +22,11 @@ SCRIPTS = ROOT / "resources" / "scripts"
 
 COMMANDS: dict[str, tuple[str, str]] = {
     "lint": ("doctrine_lint.py", "Verify doctrine coherence, rules, and live references"),
-    "test": ("regression_harness.py", "Run the 10-guardian causal regression harness"),
+    "test": ("regression_harness.py", "Run the 14-guardian causal regression harness"),
+    "audit-src": ("source_auditor.py", "AST/static trust-boundary surface, variant hunter & dedup check"),
+    "bounty": ("bounty_pipeline.py", "Multi-agent sharding, adversarial refutation & VRP report gate"),
+    "memory": ("pattern_memory.py", "Cross-engagement bug archetypes & false-positive trap matcher"),
+    "mcp": ("trazer_mcp.py", "Start zero-dependency stdio Model Context Protocol (MCP) server"),
     "vectors": ("vector_matrix.py", "Map observed service fingerprints to known attack vectors"),
     "signals": ("signal_matcher.py", "Match observed anomalies against the 106-signal library"),
     "scope": ("scope_guard.py", "Run fail-closed scope guard checks"),
@@ -40,19 +45,24 @@ COMMANDS: dict[str, tuple[str, str]] = {
 
 
 def print_help() -> None:
-    print("Trazer (Red Hunter) — Evidence-Driven Offensive Security Engine")
+    print("Trazer (Red Hunter) v2.0 — Autonomous Bounty & Multi-Agent Offensive Security Engine")
     print("Authorized use only. See LEGAL.md before running active commands.\n")
     print("Usage: python -B trazer.py <command> [args...]\n")
     print("Built-in Commands:")
-    print("  check      Run doctrine linter + 10-guardian regression harness in one step")
+    print("  check      Run doctrine linter + 14-guardian causal regression harness in one step")
     print("  diff-hunt  Read-only local git security-commit & SECURITY.md audit helper")
     print("\nEngine Commands:")
     for name, (_, desc) in COMMANDS.items():
         print(f"  {name:<10} {desc}")
     print("\nExamples:")
     print("  python -B trazer.py check")
-    print('  python -B trazer.py vectors --obs "nginx 1.24"')
-    print("  python -B trazer.py diff-hunt /path/to/local/repo --limit 25")
+    print("  python -B trazer.py audit-src surface /path/to/repo --top 15")
+    print("  python -B trazer.py audit-src variants /path/to/repo --auto")
+    print('  python -B trazer.py audit-src dedup /path/to/repo --query "graphql viewer acl"')
+    print("  python -B trazer.py bounty init --db ./bounty.db --program meta-oss --preset meta-whitehat --scope repo_a")
+    print("  python -B trazer.py bounty shard --db ./bounty.db --program meta-oss --repo /path/to/repo --workers 4")
+    print('  python -B trazer.py memory match --signals "graphql mutation viewer org_id" --lang python')
+    print("  python -B trazer.py mcp")
 
 
 def run_script(script_name: str, extra_args: list[str]) -> int:
