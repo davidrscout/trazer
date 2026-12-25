@@ -169,7 +169,7 @@ Al conseguir CUALQUIER shell/acceso:
 
 ## 📁 MAPA DE ARCHIVOS (carga bajo demanda)
 
-- `OBJECTIVE.md` — ⭐ charter Sr. Robot: fases, metas, métricas, límites honestos. Leer al iniciar cualquier engagement.
+- `OBJECTIVE.md` — ⭐ charter del programa: principios, fases, métricas y límites declarados. Leer al iniciar cualquier engagement.
 - `modules/decision-tree.md` — árbol maestro de decisión por evidencia (cargar SIEMPRE con SKILL.md)
 - `resources/patterns-library/stacks/*.md` — biblioteca señales→cadena→prior por stack. TRAS FASE 1: consultar SIEMPRE al rankear puertas (alimenta R16/R17); la sección CONFUSIONES de cada patrón es tan valiosa como la cadena misma.
 - `resources/patterns-library/signals.md` — ⭐ diccionario transversal señal→patrón (9 secciones + SEÑALES COMPUESTAS = el razonamiento senior capturado). Consultar PRIMERO tras FASE 1, en <60s. README.md define integración exacta con R16/R17 (+0.25 corroboración, prior=gate) y GAPS de deuda futura.
@@ -194,7 +194,6 @@ Al conseguir CUALQUIER shell/acceso:
 - `ops/debug-and-finish.md` — ⭐ disciplina integrada de depuración causa-raíz (8 pasos, tope 3 intentos, prevención al escribir scripts, R5/R10) y criterio de cierre verificado (doble ejecución + fallo provocado + honestidad frontal, R1/R32/R39)
 - `ops/alignment-grids.md` — ⭐ capa de ALINEAMIENTO (no motor): grid de cobertura ATT&CK v20.1 (§A), checklist WSTG por capítulo (§B), reparto de esfuerzo/timeboxes (§C) y plantilla ROE formal con prohibiciones + cierre/re-test (§D). §D en FASE 0; §A/§B al cerrar rondas y antes del reporte. Rellenar solo con evidencia (R1) — los grids dicen qué falta, no qué está demostrado.
 - `resources/tools/tool-registry.md` — ⭐ R27/R32/R16: zona ÚNICA anti-divergencia del arsenal. NINGUNA herramienta se ejecuta sin fila aquí (semver exacta + licencia + firma-bin-Windows-KB-AV01 + SHA256 calculada-al-descargar JAMÁS inventada `PENDIENTE_VERIFICAR` hasta entonces + puerta-check R16 escenario-real→condición-medible ANTES de instalar). Cat-A descarga diferida a `tools\bin\{tool}\{version}\_manifest.json`; Cat-B aprobación-R20 al primer uso; Cat-D rechazos documentados anti-relleno. Guardian G8 del engine verifica integridad programática.
-- `docs/vs-artex.md` — dictamen eje por eje vs ARTEX Ultra (12 ejes con evidencia): por qué esta skill es el mejor kit para un agente que hackea con evidencia, qué ejes de plataforma gana ARTEX y qué confesiones suyas cerramos. Leer antes de responder «¿mejor que ARTEX?».
 
 ## 🔎 Referencias vivas (mantener fresco antes de engagements reales)
 - **HackTricks** (gitbook) — cheatsheets por tecnología, actualizar mentalmente contra lo instalado

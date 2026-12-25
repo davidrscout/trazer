@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile all Python scripts
+        run: |
+          python -B -m compileall -q resources/scripts
+
+      - name: Run doctrine linter
+        run: |
+          python -B resources/scripts/doctrine_lint.py
+
+      - name: Check no local databases or secret files are committed
+        run: |
+          if find . -maxdepth 4 \( -name "*.db" -o -name "*.sqlite*" -o -name ".env" -o -name "*.secret" \) | grep -q .; then
+            echo "ERROR: Local database or secret file detected in repository."
+            exit 1
+          fi

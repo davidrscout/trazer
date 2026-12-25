@@ -1,90 +1,118 @@
 <p align="center">
-  <img src="assets/banner.jpg" alt="Trazer — Red Hunter · Evidence-Driven Offensive Security Engine" width="100%" />
+  <img src="assets/banner.jpg" alt="Trazer — Red Hunter · Offensive Security Engine" width="100%" />
 </p>
 
 <h1 align="center">Trazer</h1>
 
 <p align="center">
-  <strong>Red Hunter — Evidence-driven offensive security &amp; authorized red-teaming engine for AI coding agents</strong>
+  <strong>Red Hunter — Evidence-Driven Offensive Security Engine for AI Coding Agents</strong>
 </p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-e11d48.svg?style=flat-square)](LICENSE)
-[![Authorized Use Only](https://img.shields.io/badge/Use-Authorized%20Only-111827.svg?style=flat-square)](LEGAL.md)
-[![Format: SKILL.md](https://img.shields.io/badge/Format-SKILL.md-0f172a.svg?style=flat-square)](SKILL.md)
-[![Security Policy](https://img.shields.io/badge/Security-Policy-1e293b.svg?style=flat-square)](SECURITY.md)
+<p align="center">
+  <a href="https://github.com/davidrscout/trazer/actions/workflows/ci.yml"><img src="https://github.com/davidrscout/trazer/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-e11d48.svg?style=flat-square" alt="License: MIT" /></a>
+  <a href="LEGAL.md"><img src="https://img.shields.io/badge/Use-Authorized%20Only-111827.svg?style=flat-square" alt="Authorized Use Only" /></a>
+  <a href="SKILL.md"><img src="https://img.shields.io/badge/Standard-SKILL.md-0f172a.svg?style=flat-square" alt="SKILL.md" /></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-1e293b.svg?style=flat-square" alt="Python 3.10+" /></a>
+</p>
 
 ---
 
 > [!CAUTION]
 > **AUTHORIZED &amp; LEGITIMATE USE ONLY — LEGAL DISCLAIMER**
 >
-> **Trazer** is provided strictly for **authorized security testing, defensive research, bug bounty programs within explicit scope, Capture The Flag (CTF) competitions, and isolated laboratory environments**.
+> **Trazer** (*Red Hunter*) is designed and published strictly for **authorized penetration testing, red team engagements with written Rules of Engagement (ROE), bug bounty programs within explicit scope, CTF competitions, and isolated laboratory environments**.
 >
-> **Unauthorized access to computer systems is illegal.** You must obtain **prior, explicit, written authorization** from the system owner before running any active reconnaissance, testing, or assessment against any target.
+> **Unauthorized access to computer systems is illegal.** You must hold **prior, explicit, written permission** from the system owner before running any active reconnaissance or testing.
 >
-> **NO LIABILITY:** The authors, contributors, and copyright holders assume **no responsibility or liability** for any misuse, unauthorized activity, service disruption, data loss, or legal consequences arising from the use of this software or its documentation. By using this repository, you agree to the full terms in [LEGAL.md](LEGAL.md) and [LICENSE](LICENSE).
+> **NO LIABILITY:** The authors and copyright holders provide this repository **"AS IS"** and assume **zero responsibility or liability** for misuse, unauthorized activity, service disruption, or legal consequences. Read [LEGAL.md](LEGAL.md) and [LICENSE](LICENSE) before use.
 
 ---
 
-## Overview
+## Why Trazer?
 
-**Trazer** is a modular `SKILL.md` doctrine, decision engine, and Python tooling suite designed for AI agents (Claude Code, OpenCode, Codex, and compatible agent harnesses) performing **authorized red teaming, penetration testing, and vulnerability research**.
+Most AI security prompts devolve into noisy scanners, command hallucinations, or unverified "AI slop" reports. **Trazer** replaces ad-hoc prompting with a **deterministic, evidence-first operational doctrine** backed by portable Python 3 tooling:
 
-Instead of a flat checklist or noisy brute-force loops, Trazer enforces an **evidence-first methodology**:
-
-- **Strict Scope &amp; ROE Gates (Phase 0):** Requires documented Rules of Engagement and enforces target allowlists, blackout windows, and out-of-scope guards (`scope_guard.py`, `engagement_runner.py`).
-- **Doors Before Keys (R16) &amp; Ranked Route Backlog (R17):** Scores and prioritizes attack hypotheses dynamically (`route_rank.py`, `vector_matrix.py`) and retires dead techniques with documented root causes.
-- **Zero Speculative Brute Force (R15):** Replaces noisy password spraying with live surface analysis, differential testing, version-to-CVE correlation, and business-logic auditing.
-- **Triple-Causal Verification Oracles (R39):** Requires state diff, cryptographic binding (nonce/token), and negative control before confirming any critical finding (`ops/verification-oracles.md`).
-- **Research &amp; Discovery Mode (R18):** Shifts from exploitation to instrumentation, differential testing, and source/commit analysis when standard patterns do not apply.
-- **Causal Regression Harness (R38):** Built-in doctrine linter and regression suite (`doctrine_lint.py`, `regression_harness.py`) to verify rule invariants across updates.
+- **Fail-Closed Scope &amp; ROE Enforcement (Phase 0):** Enforces target allowlists, out-of-scope exclusions, and blackout windows before active commands run (`scope_guard.py`, `engagement_runner.py`).
+- **Doors Before Keys (R16) &amp; Ranked Backlog (R17):** Scores candidate attack paths dynamically (`route_rank.py`, `vector_matrix.py`), works the highest-signal hypothesis first, and retires dead routes with documented root causes.
+- **Zero Speculative Brute Force (R15):** Bans noisy password spraying in favor of live surface enumeration, differential testing, version-to-CVE analysis, and business-logic auditing.
+- **Triple-Causal Verification Oracles (R39):** Every critical claim requires **(A)** state diff, **(B)** cryptographic nonce/token binding, and **(C)** negative control (`ops/verification-oracles.md`).
+- **Research &amp; Discovery Mode (R18):** Transitions from known-pattern exploitation to instrumentation, differential testing, and source/commit auditing when standard signatures do not match.
+- **Self-Auditing Doctrine &amp; Regression Harness (R38):** Includes automated linting (`doctrine_lint.py`) and invariant checks (`regression_harness.py`) verified on every commit via CI.
 
 ---
 
-## Architecture
+## Operational Architecture
 
-| Directory | Contents |
-|---|---|
-| [`SKILL.md`](SKILL.md) | Core agent skill, master workflow (Phase 0 → Reporting), and operational rules |
-| [`OBJECTIVE.md`](OBJECTIVE.md) | Program charter, metrics, iteration model, and declared limits |
-| [`modules/`](modules/) | Domain playbooks: Web/API, Bypass Matrix, Active Directory, Cloud/Containers, Mobile/Hardware, Firmware/Binary, LLM/AI Security, Linux/Windows Privesc, GUI Web Lane, Red Ops Infra |
-| [`ops/`](ops/) | Operational doctrine: Route Planner, Verification Oracles, OPSEC, Debugging, Alignment Grids (ATT&amp;CK / WSTG / ROE), Reporting, Orchestrator Doctrine |
-| [`resources/patterns-library/`](resources/patterns-library/) | Signal-to-pattern index (`signals.md`), service-to-vector catalog (`vectors.md`), and stack playbooks |
-| [`resources/recipes/`](resources/recipes/) | Versioned, combat-tested execution recipes (`KB-*.md`) |
-| [`resources/scripts/`](resources/scripts/) | Portable Python 3 utilities: `engagement_runner.py`, `scope_guard.py`, `route_rank.py`, `vector_matrix.py`, `http_workbench.py`, `platform_gov.py`, `doctrine_lint.py`, `regression_harness.py`, and more |
-| [`resources/targets/targets.md`](resources/targets/targets.md) | Template registry for explicitly authorized targets |
-
----
-
-## Quick Start
-
-### Claude Code / OpenCode / Agent Harnesses (`SKILL.md`)
-
-Clone the repository into your agent's skills directory:
-
-```bash
-# Claude Code / OpenCode (~/.claude/skills/)
-git clone https://github.com/davidrscout/trazer.git ~/.claude/skills/trazer
+```mermaid
+flowchart LR
+    P0["Phase 0<br/>ROE &amp; Scope Gate"] --> P1["Phase 1<br/>Minimal-Risk Recon"]
+    P1 --> P2["Phase 2<br/>Decision Engine<br/>(Signals + Vectors + Backlog)"]
+    P2 --> P3["Phase 3<br/>Domain Playbooks<br/>(Web · AD · Cloud · AI · Mobile)"]
+    P3 --> P4["Phase 4<br/>Pivot &amp; Triple-Causal<br/>Oracles (R39)"]
+    P4 --> R["Reporting<br/>CVSS · PoC · Remediation"]
 ```
 
+---
+
+## Repository Structure
+
+| Component | Path | Description |
+|---|---|---|
+| **Core Skill** | [`SKILL.md`](SKILL.md) | Master operational workflow, rules R1–R52, and decision engine |
+| **Program Charter** | [`OBJECTIVE.md`](OBJECTIVE.md) | Engineering principles, roadmap, and declared operational limits |
+| **Domain Modules (12)** | [`modules/`](modules/) | Web/API, Bypass Matrix, Active Directory, Cloud/K8s, Mobile/Hardware, Firmware/Binary, LLM/AI Security, Linux/Windows Privesc, GUI Web Lane, Web Intel, Entry Points, Red Ops Infra |
+| **Ops Doctrines (8)** | [`ops/`](ops/) | Route Planner, Verification Oracles, OPSEC, Root-Cause Debugging, ATT&amp;CK/WSTG/ROE Grids, Reporting, Orchestrator Doctrine, Doctrine Index |
+| **Patterns Library** | [`resources/patterns-library/`](resources/patterns-library/) | 106 cross-stack signals (`signals.md`), 109 service vectors (`vectors.md`), and stack playbooks |
+| **Execution Recipes (31)** | [`resources/recipes/`](resources/recipes/) | Versioned, verified operational recipes (`KB-*.md`) |
+| **Python Tooling (27)** | [`resources/scripts/`](resources/scripts/) | Portable stdlib-first CLI tools for scope guarding, route ranking, vector mapping, HTTP diffing, governance ledger, and doctrine linting |
+| **Target Registry Template** | [`resources/targets/targets.md`](resources/targets/targets.md) | Clean template for explicitly authorized targets |
+
+*(Note: Core doctrine files inside `SKILL.md`, `modules/`, and `ops/` are authored in Spanish and work natively across modern multilingual LLMs.)*
+
+---
+
+## Installation
+
+### Quick Install (Claude Code / OpenCode / Compatible Harnesses)
+
+**macOS / Linux:**
+```bash
+git clone https://github.com/davidrscout/trazer.git
+cd trazer && sh install.sh
+```
+
+**Windows (PowerShell):**
 ```powershell
-# Windows (PowerShell)
-git clone https://github.com/davidrscout/trazer.git "$env:USERPROFILE\.claude\skills\trazer"
+git clone https://github.com/davidrscout/trazer.git
+cd trazer
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-### Verify Local Tooling (Offline)
+Or clone directly into `~/.claude/skills/trazer` (also supported by OpenCode via `~/.config/opencode/skills/trazer`).
 
-All included scripts use Python 3 standard library modules where possible and include built-in self-tests:
+---
+
+## Local Verification &amp; CLI Examples
+
+All scripts can be verified offline without touching external networks:
 
 ```bash
+# 1. Verify doctrine coherence and internal links
 python -B resources/scripts/doctrine_lint.py
-python -B resources/scripts/regression_harness.py
+
+# 2. Query known attack vectors for an observed service fingerprint
+python -B resources/scripts/vector_matrix.py --obs "nginx 1.24 + graphql + jwt"
+
+# 3. Validate scope guard self-tests (RFC 5737 test ranges)
+python -B resources/scripts/scope_guard.py --self-test
 ```
 
 ---
 
-## Legal, Ethics &amp; Copyright
+## Governance, Security &amp; Legal
 
-- **Authorized Use Only:** Read [LEGAL.md](LEGAL.md) before using any module or script.
-- **Security Policy:** To report a vulnerability in Trazer itself, see [SECURITY.md](SECURITY.md).
-- **License &amp; Copyright:** Copyright © 2026 **Trazer (`davidrscout`)**. Released under the [MIT License](LICENSE). Provided *"AS IS"*, without warranty of any kind.
+- **Authorized Use Policy:** Read [LEGAL.md](LEGAL.md) before using any module or script.
+- **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and PR requirements.
+- **Security Policy:** Report vulnerabilities in Trazer's own scripts privately via [SECURITY.md](SECURITY.md).
+- **Copyright &amp; License:** Copyright © 2026 **Trazer (`davidrscout`)**. Released under the [MIT License](LICENSE).
