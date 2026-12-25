@@ -2,7 +2,9 @@
 # -*- coding: utf-8 -*-
 """Trazer (Red Hunter) — Unified CLI entrypoint.
 
-Wraps Trazer's portable Python 3 tooling behind a single ergonomic command.
+Wraps Trazer's portable Python 3 tooling behind a single ergonomic command,
+plus built-in offline verification (`check`) and read-only local repository
+security-commit inspection (`diff-hunt`) for source-first auditing.
 Authorized security testing and offline verification only (see LEGAL.md).
 """
 
@@ -11,6 +13,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -40,13 +43,107 @@ def print_help() -> None:
     print("Trazer (Red Hunter) — Evidence-Driven Offensive Security Engine")
     print("Authorized use only. See LEGAL.md before running active commands.\n")
     print("Usage: python -B trazer.py <command> [args...]\n")
-    print("Commands:")
+    print("Built-in Commands:")
+    print("  check      Run doctrine linter + 10-guardian regression harness in one step")
+    print("  diff-hunt  Read-only local git security-commit & SECURITY.md audit helper")
+    print("\nEngine Commands:")
     for name, (_, desc) in COMMANDS.items():
         print(f"  {name:<10} {desc}")
     print("\nExamples:")
-    print("  python -B trazer.py lint")
-    print("  python -B trazer.py test")
+    print("  python -B trazer.py check")
     print('  python -B trazer.py vectors --obs "nginx 1.24"')
+    print("  python -B trazer.py diff-hunt /path/to/local/repo --limit 25")
+
+
+def run_script(script_name: str, extra_args: list[str]) -> int:
+    script_path = SCRIPTS / script_name
+    if not script_path.is_file():
+        print(f"[trazer] Script not found: {script_path}", file=sys.stderr)
+        return 1
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    proc = subprocess.run([sys.executable, "-B", str(script_path), *extra_args], env=env)
+    return proc.returncode
+
+
+def run_check() -> int:
+    rc_lint = run_script("doctrine_lint.py", [])
+    if rc_lint != 0:
+        return rc_lint
+    return run_script("regression_harness.py", [])
+
+
+def run_diff_hunt(args: list[str]) -> int:
+    if not args or args[0] in ("-h", "--help"):
+        print("Usage: python -B trazer.py diff-hunt <local_git_repo> [--limit N]")
+        print("Read-only local git inspection for Phase A/C source-first auditing.")
+        return 0
+
+    repo = Path(args[0]).resolve()
+    limit = 25
+    if "--limit" in args:
+        idx = args.index("--limit")
+        if idx + 1 < len(args):
+            limit = max(1, min(200, int(args[idx + 1])))
+
+    if not (repo / ".git").exists():
+        print(f"[trazer] Not a local git repository: {repo}", file=sys.stderr)
+        return 2
+
+    print(f"=== TRAZER DIFF-HUNT (read-only) ===\nRepo: {repo}")
+    for sec_name in ("SECURITY.md", ".github/SECURITY.md", "docs/SECURITY.md"):
+        sec_file = repo / sec_name
+        if sec_file.is_file():
+            print(f"Security policy found: {sec_name}")
+            break
+    else:
+        print("Security policy: (not found at standard paths)")
+
+    git_grep = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(repo),
+            "log",
+            f"-n{limit}",
+            "--regexp-ignore-case",
+            "--extended-regexp",
+            "--grep=security|cve|vuln|bypass|auth|overflow|bound|validat|sanitiz|race|inject|fix",
+            "--pretty=format:%h %ad %s",
+            "--date=short",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    print(f"\n--- Recent security/validation commits (up to {limit}) ---")
+    print(git_grep.stdout.strip() or "(no matching commits found)")
+
+    git_files = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(repo),
+            "log",
+            f"-n{limit}",
+            "--regexp-ignore-case",
+            "--extended-regexp",
+            "--grep=security|cve|vuln|bypass|auth|overflow|bound|validat|sanitiz|race|inject|fix",
+            "--name-only",
+            "--pretty=format:",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    counts = Counter(line.strip() for line in git_files.stdout.splitlines() if line.strip())
+    if counts:
+        print("\n--- Hot files in recent security/validation fixes (variant-analysis candidates) ---")
+        for path, n in counts.most_common(12):
+            print(f"  {n:>3}x  {path}")
+    return 0
 
 
 def main(argv: list[str]) -> int:
@@ -55,21 +152,17 @@ def main(argv: list[str]) -> int:
         return 0
 
     cmd = argv[0]
+    if cmd == "check":
+        return run_check()
+    if cmd == "diff-hunt":
+        return run_diff_hunt(argv[1:])
     if cmd not in COMMANDS:
         print(f"[trazer] Unknown command: {cmd!r}\n", file=sys.stderr)
         print_help()
         return 2
 
     script_name, _ = COMMANDS[cmd]
-    script_path = SCRIPTS / script_name
-    if not script_path.is_file():
-        print(f"[trazer] Script not found: {script_path}", file=sys.stderr)
-        return 1
-
-    env = os.environ.copy()
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    proc = subprocess.run([sys.executable, "-B", str(script_path), *argv[1:]], env=env)
-    return proc.returncode
+    return run_script(script_name, argv[1:])
 
 
 if __name__ == "__main__":
