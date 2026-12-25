@@ -1,0 +1,18 @@
+# Bytecode y cachés de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Bases de datos SQLite de engagements en vivo (WAL/SHM)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Secretos, variables de entorno locales y artefactos de sesión (OPSEC / R51)
+.env
+*.env
+*.secret
+loot/
+evidence_local/
