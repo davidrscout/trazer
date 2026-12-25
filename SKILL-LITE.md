@@ -30,24 +30,27 @@ description: Lean (~6 KB) high-signal execution kernel of Trazer v2.0 for parall
 Load `modules/bug-bounty-source.md` (and `ops/multi-agent-bounty.md` when running parallel workers):
 
 ```bash
-# 1. Initialize fail-closed bounty ledger
-python -B trazer.py bounty init --db ./bounty.db --program meta-audit --preset meta-whitehat --scope <repo_name>
+# 0. One-command workspace bootstrap (runs all 6 static sensors + worker sharding)
+python -B trazer.py bounty quickstart --workspace ./meta-hunt --repo <local_repo> --preset meta-whitehat --workers 3
 
-# 2. Deterministic static trust-boundary & missing-guard variant scan
-python -B trazer.py diff-hunt <local_repo> --limit 30
-python -B trazer.py audit-src surface <local_repo> --top 15
+# 1. Deep static follow-up: taint dataflow, reverse call-chains, GraphQL doc_ids, client bridges & git diffs
 python -B trazer.py audit-src variants <local_repo> --auto
+python -B trazer.py taint callchain <local_repo> --sink <function_or_file:line>
+python -B trazer.py taint taint-py <local_repo>
+python -B trazer.py graphql extract <local_repo_or_bundles>
+python -B trazer.py client-audit scan <local_repo>
+python -B trazer.py diff-audit scan <local_repo> --commits 25
 
-# 3. Cross-engagement archetype & false-positive trap check
+# 2. Cross-engagement archetype & false-positive trap check
 python -B trazer.py memory match --signals "<observed_sinks_or_keywords>" --lang <lang>
 
-# 4. Multi-agent sharding -> Propose -> Independent Challenge -> R39 Proof -> Report
-python -B trazer.py bounty shard --db ./bounty.db --program meta-audit --repo <local_repo> --workers 3
-python -B trazer.py bounty propose --db ./bounty.db --program meta-audit --agent hunter_w1 ...
-python -B trazer.py bounty challenge --db ./bounty.db --claim <CLM-ID> --verifier verifier_skeptic ...
+# 3. Propose -> Independent Skeptical Challenge -> R39 Dual Test Proof -> Locked Report
+python -B trazer.py bounty propose --db ./meta-hunt/bounty.db --program meta-whitehat-<repo> --agent hunter_w1 ...
+python -B trazer.py bounty challenge --db ./meta-hunt/bounty.db --claim <CLM-ID> --verifier verifier_skeptic ...
+python -B trazer.py diff-audit scaffold-test --lang rust --name <slug> --out ./repro_test.rs
 python -B trazer.py audit-src dedup <local_repo> --query "<technical_keywords>"
-python -B trazer.py bounty prove --db ./bounty.db --claim <CLM-ID> ...
-python -B trazer.py bounty report --db ./bounty.db --claim <CLM-ID> --out ./report.md
+python -B trazer.py bounty prove --db ./meta-hunt/bounty.db --claim <CLM-ID> ...
+python -B trazer.py bounty report --db ./meta-hunt/bounty.db --claim <CLM-ID> --out ./meta-hunt/report.md
 ```
 
 ### Track B — Authorized Lab / Application / Infrastructure Engagement

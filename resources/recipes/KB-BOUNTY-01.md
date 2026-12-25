@@ -20,16 +20,17 @@ python -B trazer.py bounty report --db ./bounty.db --claim <CLM-ID> --out ./repo
 ```
 
 ## Parser/salida esperada
-- `bounty self-test`: `[PASS] bounty_pipeline self-test: shards=1, negative_gates=4/4, report=2267B`.
+- `bounty self-test`: `[PASS] bounty_pipeline self-test: shards=1, negative_gates=5/5, report=...`.
 - `report`: documento Markdown completo con traza `archivo:línea`, auditoría del verificador escéptico, hashes SHA-256 diferenciales del caso vulnerable frente al control sano (R39), parche mínimo y atestación Safe-Harbor (`allow_active_scans=0`, `no_third_party_data=1`).
 
 ## Prueba positiva (oráculo R39) — 2026-12-26
-Certificadas las 4 puertas negativas en el motor SQLite WAL (`bounty_pipeline.py self-test`):
+Certificadas las 5 puertas negativas en el motor SQLite WAL (`bounty_pipeline.py self-test`):
 1. `prove` antes de `challenge` -> abortado por `TRIGGER trg_bounty_proof_requires_survived`.
 2. `verifier_agent == proposer_agent` (`hunter_w1` validándose a sí mismo) -> abortado por `CHECK(verifier_agent <> proposer_agent)`.
-3. `verdict='SURVIVED'` con `not_self_impact=0` -> abortado por `TRIGGER trg_bounty_challenge_gate`.
+3. `verdict='SURVIVED'` con `not_self_impact=0` o sin `novelty_angle` (anti-duplicado privado) -> abortado por `TRIGGER trg_bounty_challenge_gate`.
 4. `positive_output_sha256 == negative_output_sha256` -> abortado por `CHECK(positive_output_sha256 <> negative_output_sha256)`.
-Con las 4 condiciones válidas, el estado pasa a `PROVEN` y desbloquea `export_submission_report`.
+5. `executes_real_target_code=0` (stub/PoC simulado en vez de código real) -> abortado por `CHECK(executes_real_target_code = 1)`.
+Con las 5 condiciones válidas, el estado pasa a `PROVEN` y desbloquea `export_submission_report`.
 
 ## Gotchas/confusiones
 - **`bounty.db` es independiente de `engagement.db`:** mantiene intacto el contrato de 31 tablas de `init_engagement.sql` (Guardián G9) mientras añade las 5 tablas específicas de Bug Bounty (`bounty_programs`, `bounty_shards`, `bounty_claims`, `bounty_challenges`, `bounty_proofs`).

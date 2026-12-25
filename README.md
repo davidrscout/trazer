@@ -6,7 +6,7 @@
 
 ### Red Hunter · Evidence-Driven Offensive Security Engine · Self-Auditing Agent Runtime
 
-**A portable, doctrine-governed offensive security &amp; bug bounty auditing engine for AI coding agents** (`SKILL.md` + `SKILL-LITE.md` + 17,000+ lines of stdlib-first Python 3 tooling + zero-dependency stdio MCP server + 31-table engagement &amp; multi-agent bounty SQLite WAL ledgers). Built to turn LLM agents into disciplined, fail-closed, auditable operators for **authorized engagements and top-tier Bug Bounty / VRP source auditing**.
+**A portable, doctrine-governed offensive security &amp; bug bounty auditing engine for AI coding agents** (`SKILL.md` + `SKILL-LITE.md` + 34 stdlib-pure Python 3 engines + 18-tool zero-dependency stdio MCP server + 31-table engagement &amp; multi-agent bounty SQLite WAL ledgers). Built to turn LLM agents into disciplined, fail-closed, auditable operators for **authorized engagements and top-tier Bug Bounty / VRP source auditing**.
 
 <br>
 
@@ -18,7 +18,7 @@
 
 <br>
 
-<sub>30 Python engines + unified CLI + native MCP server · 14 domain modules · 9 operational doctrines · 34 execution recipes · 106 signals · 109 vectors · 14/14 causal guardians</sub>
+<sub>34 Python engines + unified CLI + 18-tool MCP server · 14 domain modules · 9 operational doctrines · 38 execution recipes · 106 signals · 109 vectors · 18/18 causal guardians</sub>
 
 <br>
 
@@ -53,7 +53,7 @@
   - [3. Verification Oracles &amp; Anti-Hallucination Controls](#3-verification-oracles--anti-hallucination-controls)
   - [4. Domain Playbooks (13 Modules)](#4-domain-playbooks-13-modules)
   - [5. Patterns Library &amp; Execution Recipes](#5-patterns-library--execution-recipes)
-- [Python Tooling Suite (30 Scripts + Native MCP Server)](#python-tooling-suite-30-scripts--native-mcp-server)
+- [Python Tooling Suite (34 Scripts + 18-Tool Native MCP Server)](#python-tooling-suite-34-scripts--18-tool-native-mcp-server)
 - [Installation](#installation)
 - [Quick Start &amp; Offline Verification](#quick-start--offline-verification)
 - [Validation Status &amp; Regression Guardians](#validation-status--regression-guardians)
@@ -163,27 +163,27 @@ Trazer assumes both that **the target is scoped** and that **the target may be h
   - `vectors.md` — 109 service vectors across 20 service categories.
   - `bounty-archetypes.json` — Verified source-audit bug archetypes &amp; false-positive traps (`pattern_memory.py`).
   - `stacks/` — Deep stack playbooks (`web-app-stacks.md`, `ad-fullchain.md`, `linux-services-privesc.md`, `federation-chat-integrations.md`).
-- **Execution Recipes (`resources/recipes/`, 34 `KB-*.md` files):** Versioned, field-verified recipes with exact preconditions, typed argv commands, expected outputs, positive/negative oracles, and documented failure modes (indexed in [`resources/recipes/README.md`](resources/recipes/README.md)).
+- **Execution Recipes (`resources/recipes/`, 38 `KB-*.md` files):** Versioned, field-verified recipes with exact preconditions, typed argv commands, expected outputs, positive/negative oracles, and documented failure modes (indexed in [`resources/recipes/README.md`](resources/recipes/README.md)).
 
 ---
 
-## Python Tooling Suite (30 Scripts + Native MCP Server)
+## Python Tooling Suite (34 Scripts + 18-Tool Native MCP Server)
 
 All scripts live in [`resources/scripts/`](resources/scripts/) and are built on Python 3 standard libraries for zero-friction portability:
 
 | Category | Scripts | Purpose |
 |---|---|---|
-| **Bounty &amp; Multi-Agent v2.0** | `source_auditor.py`, `bounty_pipeline.py`, `pattern_memory.py`, `trazer_mcp.py` | AST &amp; brace-span static trust-boundary/variant hunter (`# TODO`-aware), multi-agent sharding &amp; SQLite adversarial refutation (`verifier != proposer`), cross-engagement archetype/FP memory, zero-dependency stdio MCP server |
+| **Bounty, AST &amp; Multi-Agent v2.1** | `source_auditor.py`, `taint_tracer.py`, `graphql_authz_matrix.py`, `client_surface_auditor.py`, `diff_analyzer.py`, `bounty_pipeline.py`, `pattern_memory.py`, `trazer_mcp.py` | Unfuzzed trust-boundary &amp; missing-guard variant hunter, Python AST taint &amp; cross-file call-chain guard dominators, Relay `doc_id` / GraphQL HTTP-200 differential oracle, Android/iOS/WebView/JSI/`postMessage` static auditor, `git diff` regression scanner + R39 test scaffolder, 1-command `bounty quickstart` workspace sharding + SQLite adversarial refutation, 18-tool stdio MCP server |
 | **Governance &amp; Scope** | `init_engagement.py`, `init_engagement.sql`, `governance_ledger.py`, `engagement_runner.py`, `scope_guard.py`, `platform_gov.py` | 31-table SQLite WAL ledger, fail-closed ROE/scope evaluation, 7-role RBAC, two-person approvals, emergency pause |
 | **Decision &amp; Coverage** | `route_rank.py`, `signal_matcher.py`, `vector_matrix.py`, `patrol.py`, `target_hunt.py`, `metrics.py` | Attack-graph scoring v2, signal/vector matching, round closure, target registry ranking, denominator-backed metrics |
 | **Testing &amp; Oracles** | `http_workbench.py`, `smuggle_probe.py`, `spa_harvest.py`, `portscan.py`, `session_manager.py`, `telnet_client.py`, `smb_backup_read.py`, `read_ext4.py` | Differential HTTP testing (R39), loopback HTTP desync bench, static SPA endpoint harvester, scoped TCP scanner, session/protocol clients |
-| **Safety &amp; QA** | `artifact_guard.py`, `output_sanitizer.py`, `proof_capsule.py`, `doctrine_lint.py`, `regression_harness.py`, `passat1_eval.py`, `bootstrap_portable.py` | Command-level artifact guard, output sanitization, SHA-256 proof capsules, doctrine linting, 14-guardian causal regression harness |
+| **Safety &amp; QA** | `artifact_guard.py`, `output_sanitizer.py`, `proof_capsule.py`, `doctrine_lint.py`, `regression_harness.py`, `passat1_eval.py`, `bootstrap_portable.py` | Command-level artifact guard, output sanitization, SHA-256 proof capsules, doctrine linting, 18-guardian causal regression harness |
 
 ---
 
 ## Installation
 
-### Claude Code / OpenCode / Agent Harnesses (`SKILL.md`)
+### OpenCode (`~/.config/opencode/skills/trazer`)
 
 **macOS / Linux:**
 ```bash
@@ -198,11 +198,10 @@ cd trazer
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-Or clone directly into your skills directory:
+Or clone directly into your OpenCode skills directory:
 ```bash
-git clone https://github.com/davidrscout/trazer.git ~/.claude/skills/trazer
+git clone https://github.com/davidrscout/trazer.git ~/.config/opencode/skills/trazer
 ```
-*(OpenCode also reads `~/.claude/skills/` and `~/.config/opencode/skills/`.)*
 
 ---
 
@@ -211,15 +210,18 @@ git clone https://github.com/davidrscout/trazer.git ~/.claude/skills/trazer
 Every verification command below runs **100% locally and offline** (no external targets contacted):
 
 ```bash
-# 1. Run doctrine linter + all 14 causal regression guardians in one command
+# 1. Run doctrine linter + all 18 causal regression guardians in one command
 python -B trazer.py check
 
-# 2. Scan a local repository for trust-boundary hotspots & missing-guard sibling variants
-python -B trazer.py audit-src surface /path/to/repo --top 15
-python -B trazer.py audit-src variants /path/to/repo --auto
+# 2. Bootstrap a full Bug Bounty workspace on a cloned repo (runs all 6 static sensors + worker shards)
+python -B trazer.py bounty quickstart --workspace ./meta-hunt --repo /path/to/repo --preset meta-whitehat --workers 3
 
-# 3. Query cross-engagement bug archetypes & false-positive traps, or start MCP server
-python -B trazer.py memory match --signals "graphql mutation viewer org_id" --lang python
+# 3. Run individual AST taint, reverse call-chain, GraphQL Relay doc_id, client bridge, or git diff sensors
+python -B trazer.py audit-src variants /path/to/repo --auto
+python -B trazer.py taint callchain /path/to/repo --sink decode_frame
+python -B trazer.py graphql extract /path/to/bundles_or_repo
+python -B trazer.py client-audit scan /path/to/mobile_or_web_repo
+python -B trazer.py diff-audit scan /path/to/repo --commits 25
 python -B trazer.py mcp
 ```
 
@@ -239,11 +241,11 @@ Servicios detectados (3): WEB — auth y acceso (80/443/8080/…), WEB — inyec
 
 ## Validation Status &amp; Regression Guardians
 
-Trazer ships with automated CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) and a 14-guardian causal regression harness (`resources/scripts/regression_harness.py`):
+Trazer ships with automated CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) and an 18-guardian + 8-mutation causal regression harness (`resources/scripts/regression_harness.py`):
 
 | Check / Guardian | What It Verifies | Status |
 |---|---|---|
-| `compileall` (30 scripts) | Clean Python 3.12 bytecode compilation across the full stdlib engine suite | Verified in CI |
+| `compileall` (34 scripts) | Clean Python 3.12 bytecode compilation across the full stdlib engine suite | Verified in CI |
 | `doctrine_lint.py` | Formula consistency, rule completeness, live file references, UTF-8/LF hygiene | Verified in CI |
 | `G1_SCORING_V2_MATH` | Monotonicity across 6 axes, bonus cap (`<= 0.30`), canonical score ordering | Passing |
 | `G2_LOCKOUT_TRIFASICO_CANARY` | Distinguishes `FP-200OK`, lockout/429, witness-blocked, and authenticated markers | Passing |
@@ -251,14 +253,18 @@ Trazer ships with automated CI ([`.github/workflows/ci.yml`](.github/workflows/c
 | `G4_R52_ANTI_WORD_SALAD` | Audits all `.md` files in the repo for generative degeneration (0 hits) | Verified in CI |
 | `G5_MOTOR_ERROR_CANONICAL` | `F2`/`F5`/`F1` error-to-decision integrity, R42/R46 gates, Host ≠ Target boundary | Verified in CI |
 | `G6_SIGNALS_TRACEABILITY` | 106 signals across 9 sections and 95 stack#pattern references valid | Passing |
-| `G7_RECIPES_SECTIONS` | All 34 `KB-*.md` recipes conform to required R48 headers | Passing |
+| `G7_RECIPES_SECTIONS` | All 38 `KB-*.md` recipes conform to required R48 headers | Passing |
 | `G8_TOOL_REGISTRY` | All 13 `TR-*` tool registry IDs unique and schema-valid | Passing |
 | `G9_SQLITE_31_CONTRACT` | 31 tables, WAL, `FK=1`, R42 `CHECK`, R39 `TRIGGER`, and dual-approval active | Passing |
 | `G10_SCOPE_FAIL_CLOSED` | Missing DB, `PAUSED`/`HIBERNATED`, apex vs wildcard, URL/port, IDNA, CIDR checks | Passing |
 | `G11_SOURCE_AUDITOR_AST_VARIANTS` | Python AST + Rust brace variant hunter (`# TODO` comment trap immune) + dedup | Verified in CI |
 | `G12_BOUNTY_ADVERSARIAL_SQLITE` | Multi-agent sharding + 4 SQLite negative gates (`verifier != proposer`, R39 diff hash) | Verified in CI |
 | `G13_PATTERN_MEMORY_ARCHETYPES` | Cross-engagement bug-archetype ranking, FP trap warnings, and local learning | Verified in CI |
-| `G14_MCP_STDIO_PROTOCOL` | Zero-dependency JSON-RPC 2.0 MCP server (`2024-11-05`, 11 tools, error isolation) | Verified in CI |
+| `G14_MCP_STDIO_PROTOCOL` | Zero-dependency JSON-RPC 2.0 MCP server (`2024-11-05`, 18 tools, error isolation) | Verified in CI |
+| `G15_TAINT_AND_CALLCHAIN_DOMINATORS` | Python AST parameter-to-sink taint + reverse call-chain upstream guard dominators | Verified in CI |
+| `G16_GRAPHQL_RELAY_DIFF_ORACLE` | Relay `doc_id` extraction + HTTP-200 GraphQL denial vs partial-leak R39 oracle | Verified in CI |
+| `G17_CLIENT_MANIFEST_WEBVIEW_BRIDGE` | Android/iOS manifests (anti-XXE), WebViews, JSI bridges &amp; `postMessage` origins | Verified in CI |
+| `G18_GIT_DIFF_REGRESSION_SCAFFOLD` | Unified `git diff` removed-guard/sink scanner + 5-language R39 dual test scaffolder | Verified in CI |
 
 ---
 
@@ -266,7 +272,7 @@ Trazer ships with automated CI ([`.github/workflows/ci.yml`](.github/workflows/c
 
 - **Repository documentation** (`README.md`, `OBJECTIVE.md`, `LEGAL.md`, `CONTRIBUTING.md`, `SECURITY.md`) is maintained in **English** for international clarity.
 - **Core operational doctrine** (`SKILL.md`, `modules/`, `ops/`, `resources/recipes/`) is authored in **Spanish** and executes natively across modern multilingual frontier and open-weights LLMs (Claude, Gemini, GPT, DeepSeek, Qwen, GLM) without translation drift.
-- **Compatible harnesses:** Claude Code, OpenCode, Codex, Antigravity, and any agent runtime supporting `SKILL.md` or custom system instructions.
+- **Compatible harnesses:** OpenCode (local models + API models via `~/.config/opencode/skills/trazer`), and any agent runtime supporting `SKILL.md` or stdio MCP (`trazer.py mcp`).
 
 ---
 

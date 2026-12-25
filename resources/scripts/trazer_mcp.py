@@ -28,13 +28,17 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 import bounty_pipeline  # noqa: E402
+import client_surface_auditor  # noqa: E402
+import diff_analyzer  # noqa: E402
+import graphql_authz_matrix  # noqa: E402
 import pattern_memory  # noqa: E402
 import source_auditor  # noqa: E402
+import taint_tracer  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {
     "name": "trazer-mcp",
-    "version": "2.0.0",
+    "version": "2.1.0",
 }
 
 MCP_TOOLS: list[dict[str, Any]] = [
@@ -210,6 +214,91 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "required": ["db", "claim_id"],
         },
     },
+    {
+        "name": "trazer_bounty_quickstart",
+        "description": "One-command Bug Bounty workspace bootstrapper: runs all 6 static sensors (surface, variants, taint, GraphQL, client/mobile, git diffs) and writes disjoint worker shard briefs.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "workspace": {"type": "string", "description": "Directory where bounty.db and briefs will be created"},
+                "repo": {"type": "string", "description": "Path to cloned target repository"},
+                "program": {"type": "string"},
+                "preset": {"type": "string", "enum": ["meta-whitehat", "google-oss-vrp", "custom"], "default": "meta-whitehat"},
+                "workers": {"type": "integer", "default": 3},
+            },
+            "required": ["workspace", "repo"],
+        },
+    },
+    {
+        "name": "trazer_taint_python",
+        "description": "Run Python AST parameter-to-sink taint dataflow tracking across a repository.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "repo": {"type": "string"},
+                "include_tests": {"type": "boolean", "default": False},
+            },
+            "required": ["repo"],
+        },
+    },
+    {
+        "name": "trazer_taint_callchain",
+        "description": "Reconstruct cross-file reverse caller chains to a sink and identify upstream security guards (eliminates FP-UPSTREAM-MIDDLEWARE-03).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "repo": {"type": "string"},
+                "sink": {"type": "string", "description": "Function name or file:line"},
+                "max_depth": {"type": "integer", "default": 5},
+            },
+            "required": ["repo", "sink"],
+        },
+    },
+    {
+        "name": "trazer_graphql_extract",
+        "description": "Extract GraphQL operations, Relay persisted doc_ids, sensitive secondary IDs, and multi-role AuthZ test plans from local bundles/schemas.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"target": {"type": "string"}},
+            "required": ["target"],
+        },
+    },
+    {
+        "name": "trazer_graphql_eval_diff",
+        "description": "Evaluate Owner vs Challenger GraphQL JSON responses (solves HTTP-200 error vs partial field leak ambiguity).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "owner_payload": {"type": "object"},
+                "challenger_payload": {"type": "object"},
+                "nonexistent_payload": {"type": "object"},
+                "operation_kind": {"type": "string", "enum": ["query", "mutation"], "default": "query"},
+            },
+            "required": ["owner_payload", "challenger_payload"],
+        },
+    },
+    {
+        "name": "trazer_client_audit",
+        "description": "Audit AndroidManifest.xml, iOS Info.plist, WebView JS bridges, React Native/JSI modules, and postMessage origin checks.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"repo": {"type": "string"}},
+            "required": ["repo"],
+        },
+    },
+    {
+        "name": "trazer_diff_audit",
+        "description": "Inspect unified git commit diffs for removed security guards, new trust sinks, unguarded endpoints, and partial-fix variant leads.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "repo": {"type": "string"},
+                "commits": {"type": "integer", "default": 20},
+                "rev_range": {"type": "string"},
+            },
+            "required": ["repo"],
+        },
+    },
 ]
 
 
@@ -309,6 +398,35 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         out_p = Path(args["out_path"]) if args.get("out_path") else None
         md = bounty_pipeline.export_submission_report(Path(args["db"]), str(args["claim_id"]), out_p)
         return {"claim_id": args["claim_id"], "markdown": md}
+    if name == "trazer_bounty_quickstart":
+        return bounty_pipeline.quickstart_workspace(
+            Path(args["workspace"]),
+            Path(args["repo"]),
+            program_id=args.get("program"),
+            preset=str(args.get("preset", "meta-whitehat")),
+            workers=int(args.get("workers", 3)),
+        )
+    if name == "trazer_taint_python":
+        return taint_tracer.scan_python_taint(Path(args["repo"]), include_tests=bool(args.get("include_tests", False)))
+    if name == "trazer_taint_callchain":
+        return taint_tracer.trace_callchains(Path(args["repo"]), str(args["sink"]), max_depth=int(args.get("max_depth", 5)))
+    if name == "trazer_graphql_extract":
+        return graphql_authz_matrix.extract_operations(Path(args["target"]))
+    if name == "trazer_graphql_eval_diff":
+        return graphql_authz_matrix.evaluate_graphql_diff(
+            dict(args["owner_payload"]),
+            dict(args["challenger_payload"]),
+            args.get("nonexistent_payload"),
+            operation_kind=str(args.get("operation_kind", "query")),
+        )
+    if name == "trazer_client_audit":
+        return client_surface_auditor.audit_client_repo(Path(args["repo"]))
+    if name == "trazer_diff_audit":
+        return diff_analyzer.scan_repo_diffs(
+            Path(args["repo"]),
+            commits=int(args.get("commits", 20)),
+            rev_range=args.get("rev_range"),
+        )
     raise KeyError(f"Unknown MCP tool: {name!r}")
 
 
@@ -517,7 +635,29 @@ def run_self_test() -> dict:
         if not bad_chal["result"]["isError"]:
             raise AssertionError("MCP failed to surface self-verification SQLite error")
 
-    return {"status": "PASS", "tools_exposed": len(tools), "protocol": PROTOCOL_VERSION}
+    # Live child-process stdio transport verification (proves Windows/Linux binary pipes work cleanly in OpenCode)
+    proc = subprocess.Popen(
+        [sys.executable, "-B", str(Path(__file__).resolve())],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    wire_in = (
+        json.dumps({"jsonrpc": "2.0", "id": 101, "method": "initialize", "params": {"protocolVersion": PROTOCOL_VERSION}}) + "\n"
+        + json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"
+        + json.dumps({"jsonrpc": "2.0", "id": 102, "method": "tools/list"}) + "\n"
+    ).encode("utf-8")
+    out_bytes, err_bytes = proc.communicate(input=wire_in, timeout=10)
+    if proc.returncode != 0:
+        raise AssertionError(f"Live stdio MCP child exited {proc.returncode}: {err_bytes.decode('utf-8', 'replace')}")
+    out_lines = [ln for ln in out_bytes.decode("utf-8").splitlines() if ln.strip()]
+    if len(out_lines) != 2:
+        raise AssertionError(f"Expected 2 JSON-RPC responses over live stdio pipe, got {len(out_lines)}: {out_lines}")
+    live_list = json.loads(out_lines[1])
+    if len(live_list["result"]["tools"]) != len(MCP_TOOLS):
+        raise AssertionError("Live stdio pipe tools/list count mismatch")
+
+    return {"status": "PASS", "tools_exposed": len(tools), "protocol": PROTOCOL_VERSION, "live_stdio_verified": True}
 
 
 def main(argv: list[str] | None = None) -> int:

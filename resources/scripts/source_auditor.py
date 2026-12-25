@@ -73,6 +73,7 @@ TEST_DIR_MARKERS = {
     "benches",
     "benchmarks",
     "docs",
+    "findings",
 }
 
 LANG_BY_EXT = {
@@ -114,9 +115,9 @@ TRUST_SINKS: list[tuple[str, int, re.Pattern[str], str]] = [
         "UNBOUNDED_ALLOC_DOS",
         4,
         re.compile(
-            r"\b(?:with_capacity\s*\(|reserve_exact\s*\(|make\s*\(\s*\[\]\s*byte\s*,|"
-            r"malloc\s*\(|calloc\s*\(|lzma|zstd|zlib|flate|gzip|decompress|inflate)",
-            re.IGNORECASE,
+            r"(?:\bwith_capacity\s*\(|\breserve_exact\s*\(|\bmake\s*\(\s*\[\]\s*(?:byte|u8|[A-Za-z0-9_*]+)\s*,|"
+            r"\bmalloc\s*\(|\bcalloc\s*\(|\brealloc\s*\(|\bio(?:util)?\.ReadAll\s*\(|"
+            r"\b(?:lzma|zstd|zlib|flate|gzip)\.(?:NewReader|decompress|open)\s*\()",
         ),
         "Resource allocation / decompression amplification boundary",
     ),
@@ -126,7 +127,7 @@ TRUST_SINKS: list[tuple[str, int, re.Pattern[str], str]] = [
         re.compile(
             r"\b(?:pickle\.loads?\b|yaml\.(?:load|unsafe_load)\b|torch\.load\b|marshal\.loads?\b|"
             r"ObjectInputStream\b|readObject\s*\(|unserialize\s*\(|bincode::|rkyv::|"
-            r"serde_json::from_|protobuf|asn1|decode_header|parse_frame)"
+            r"serde_json::from_|protobuf|asn1|decode_header|parse_frame| CheckBytes\b|validate_bytecheck)"
         ),
         "Untrusted parser / deserialization boundary",
     ),
@@ -134,8 +135,8 @@ TRUST_SINKS: list[tuple[str, int, re.Pattern[str], str]] = [
         "AUTHZ_GRAPHQL_TENANT",
         4,
         re.compile(
-            r"(?:@(?:Mutation|Query|Authorized|RequirePermission)\b|\bresolve_[a-zA-Z0-9_]+\b|"
-            r"\b(?:viewer_id|tenant_id|workspace_id|org_id|account_id|owner_id)\b|"
+            r"(?:@(?:Mutation|Query|Authorized|RequirePermission)\b|\bdef\s+resolve_[a-zA-Z0-9_]+\b|"
+            r"\b(?:viewer_id|tenant_id|workspace_id|org_id|account_id|ad_account_id|business_id)\b|"
             r"\b(?:PrivacyPolicy|EntPrivacy|check_permission|has_permission|can_viewer)\b)"
         ),
         "Multi-tenant / GraphQL / authorization boundary",
@@ -153,7 +154,7 @@ TRUST_SINKS: list[tuple[str, int, re.Pattern[str], str]] = [
         "PATH_ARCHIVE_FS",
         4,
         re.compile(
-            r"\b(?:extractall\s*\(|ZipInputStream\b|tar\.NewReader\b| archive|canonicalize\s*\(|"
+            r"\b(?:extractall\s*\(|ZipInputStream\b|tar\.NewReader\b|canonicalize\s*\(|"
             r"realpath\s*\(|readlink\s*\(|symlink\s*\()"
         ),
         "Archive extraction / symlink / path canonicalization boundary",
@@ -187,6 +188,16 @@ AUTO_GUARD_RX = re.compile(
     r"(?:Perm|Permission|Auth|Role|Viewer|Access|Token|Sig|Signature|Origin|Scope|Owner|Tenant|Admin|Bound|Bounds|Limit|Size|ACL|Csrf|Nonce|State)[a-zA-Z0-9_]*"
     r")\b"
 )
+
+AUTO_GUARD_BLACKLIST = {
+    "assert_eq",
+    "assert_ne",
+    "debug_assert_eq",
+    "debug_assert_ne",
+    "assert_matches",
+    "check_status",
+    "validate_utf8",
+}
 
 TRIVIAL_FN_NAMES = {
     "new",
@@ -718,7 +729,10 @@ def hunt_variants(
         if auto_mode:
             discovered: Counter[str] = Counter()
             for sp in spans:
-                found_in_fn = set(AUTO_GUARD_RX.findall(sp.body))
+                found_in_fn = {
+                    g for g in AUTO_GUARD_RX.findall(sp.body)
+                    if g not in AUTO_GUARD_BLACKLIST
+                }
                 # Do not count a guard calling itself in its own definition
                 found_in_fn.discard(sp.name)
                 for g in found_in_fn:

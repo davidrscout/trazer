@@ -1,16 +1,15 @@
 #!/usr/bin/env sh
 set -eu
 
-DEST="${HOME}/.claude/skills/trazer"
+SRC_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+DEST="$HOME/.config/opencode/skills/trazer"
+
 mkdir -p "$(dirname "$DEST")"
+rm -rf "$DEST"
+mkdir -p "$DEST"
+cp -R "$SRC_DIR"/. "$DEST"/
+rm -rf "$DEST/.git" "$DEST/__pycache__" "$DEST/resources/scripts/__pycache__"
+find "$DEST" \( -name "*.db" -o -name "*.db-wal" -o -name "*.db-shm" -o -name "*.pyc" \) -delete 2>/dev/null || true
 
-if [ -d "$DEST" ]; then
-  echo "Updating existing installation at $DEST..."
-  rm -rf "$DEST"
-fi
-
-cp -R "$(pwd)" "$DEST"
-rm -rf "$DEST/.git" "$DEST/resources/scripts/__pycache__"
-
-echo "Trazer installed to $DEST"
-echo "Restart your AI agent (Claude Code / OpenCode) to load the skill."
+echo "Trazer installed to OpenCode: $DEST"
+echo "Restart OpenCode to load the updated skill."

@@ -46,7 +46,10 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import bounty_pipeline  # noqa: E402
+import client_surface_auditor  # noqa: E402
+import diff_analyzer  # noqa: E402
 import engagement_runner  # noqa: E402
+import graphql_authz_matrix  # noqa: E402
 import init_engagement  # noqa: E402
 import pattern_memory  # noqa: E402
 import platform_gov  # noqa: E402
@@ -54,6 +57,7 @@ import route_rank  # noqa: E402
 import scope_guard  # noqa: E402
 import signal_matcher  # noqa: E402
 import source_auditor  # noqa: E402
+import taint_tracer  # noqa: E402
 import trazer_mcp  # noqa: E402
 
 try:
@@ -827,8 +831,8 @@ def _guardian_g11_source_auditor_ast_variants() -> str:
 def _guardian_g12_bounty_adversarial_sqlite() -> str:
     res = bounty_pipeline.run_self_test()
     return (
-        f"shards={res['shards_created']}, negative_gates={res['negative_gates_enforced']}/4 "
-        f"(verifier!=proposer, R39 diff hash, survived-gate), report={res['report_bytes']}B"
+        f"shards={res['shards_created']}, negative_gates={res['negative_gates_enforced']}/5 "
+        f"(verifier!=proposer, novelty-gate, real-code-PoC, R39 diff hash), report={res['report_bytes']}B"
     )
 
 
@@ -843,6 +847,32 @@ def _guardian_g13_pattern_memory_archetypes() -> str:
 def _guardian_g14_mcp_stdio_protocol() -> str:
     res = trazer_mcp.run_self_test()
     return f"{res['tools_exposed']} MCP tools JSON-RPC 2.0 ({res['protocol']}) + SQLite error isolation"
+
+
+def _guardian_g15_taint_and_callchain_dominators() -> str:
+    res = taint_tracer.run_self_test()
+    return (
+        f"taint_hits={res['taint_hits']}, unguarded_chains={res['unguarded_chains']}, "
+        f"guarded_upstream={res['guarded_chains']}"
+    )
+
+
+def _guardian_g16_graphql_relay_diff_oracle() -> str:
+    res = graphql_authz_matrix.run_self_test()
+    return (
+        f"relay_doc_id={res['relay_doc_id_extracted']}, "
+        f"oracles=({res['denial_verdict']}, {res['leak_verdict']})"
+    )
+
+
+def _guardian_g17_client_manifest_webview_bridge() -> str:
+    res = client_surface_auditor.run_self_test()
+    return f"findings={res['findings_count']}, deeplinks={res['deeplinks']} ({len(res['categories_verified'])} classes)"
+
+
+def _guardian_g18_git_diff_regression_scaffold() -> str:
+    res = diff_analyzer.run_self_test()
+    return f"diff_signals={res['signals_detected']} ({len(res['signal_types'])} types) + R39 scaffolds={len(res['languages_supported'])} langs"
 
 
 GUARDIANS: list[tuple[str, Callable[[], str]]] = [
@@ -860,6 +890,10 @@ GUARDIANS: list[tuple[str, Callable[[], str]]] = [
     ("G12_BOUNTY_ADVERSARIAL_SQLITE", _guardian_g12_bounty_adversarial_sqlite),
     ("G13_PATTERN_MEMORY_ARCHETYPES", _guardian_g13_pattern_memory_archetypes),
     ("G14_MCP_STDIO_PROTOCOL", _guardian_g14_mcp_stdio_protocol),
+    ("G15_TAINT_AND_CALLCHAIN_DOMINATORS", _guardian_g15_taint_and_callchain_dominators),
+    ("G16_GRAPHQL_RELAY_DIFF_ORACLE", _guardian_g16_graphql_relay_diff_oracle),
+    ("G17_CLIENT_MANIFEST_WEBVIEW_BRIDGE", _guardian_g17_client_manifest_webview_bridge),
+    ("G18_GIT_DIFF_REGRESSION_SCAFFOLD", _guardian_g18_git_diff_regression_scaffold),
 ]
 
 
@@ -970,6 +1004,33 @@ def _mutation_g12_self_verification_blocked() -> str:
     return "SQLite CHECK blocked proposer `agent_alpha` from verifying its own claim"
 
 
+def _mutation_g16_graphql_200_denial_vs_leak() -> str:
+    owner = {"data": {"adAccount": {"id": "99", "secretToken": "tok_A"}}}
+    denied_200 = {"data": {"adAccount": None}, "errors": [{"message": "Viewer lacks permission"}]}
+    r1 = graphql_authz_matrix.evaluate_graphql_diff(owner, denied_200, operation_kind="query")
+    if r1["verdict"] != "ENFORCED_DENIAL":
+        raise AssertionError(f"GraphQL 200 error misclassified as leak: {r1}")
+    mut_ok = {"data": {"transferAdAccount": {"success": True}}}
+    r2 = graphql_authz_matrix.evaluate_graphql_diff(owner, mut_ok, operation_kind="mutation")
+    if r2["verdict"] != "UNAUTHORIZED_MUTATION_SUCCESS":
+        raise AssertionError(f"Unauthorized GraphQL mutation missed: {r2}")
+    return "HTTP-200 GraphQL denial -> ENFORCED_DENIAL; unauthorized mutation -> UNAUTHORIZED_MUTATION_SUCCESS"
+
+
+def _mutation_g17_xxe_manifest_defused() -> str:
+    from pathlib import Path as _P
+    with tempfile.TemporaryDirectory(prefix="mut_g17_") as td:
+        mf = _P(td) / "AndroidManifest.xml"
+        mf.write_text(
+            '<?xml version="1.0"?>\n<!DOCTYPE lolz [<!ENTITY lol "lol">]>\n<manifest><application/></manifest>\n',
+            encoding="utf-8",
+        )
+        findings, _ = client_surface_auditor.audit_android_manifest(mf, "AndroidManifest.xml")
+        if not findings or findings[0].category != "MANIFEST_DTD_ENTITY_REJECTED":
+            raise AssertionError(f"Manifest with DOCTYPE/ENTITY was not rejected: {findings}")
+    return "AndroidManifest.xml with DOCTYPE/ENTITY safely rejected before XML parsing"
+
+
 MUTATIONS: list[tuple[str, Callable[[], str]]] = [
     ("M1_WORD_SALAD_SYNTHETIC", _mutation_word_salad),
     ("M2_LOCKOUT_WITNESS_BLOCKED", _mutation_lockout_witness),
@@ -977,6 +1038,8 @@ MUTATIONS: list[tuple[str, Callable[[], str]]] = [
     ("M4_G10_IP_OUTSIDE_CIDR", _mutation_g10_ip_outside_cidr),
     ("M5_VARIANT_COMMENT_TRAP", _mutation_g11_commented_guard_trap),
     ("M6_BOUNTY_SELF_VERIFY_BLOCK", _mutation_g12_self_verification_blocked),
+    ("M7_GRAPHQL_200_AUTHZ_ORACLE", _mutation_g16_graphql_200_denial_vs_leak),
+    ("M8_XXE_MANIFEST_DEFUSED", _mutation_g17_xxe_manifest_defused),
 ]
 
 

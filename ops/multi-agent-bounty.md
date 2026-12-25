@@ -53,7 +53,8 @@ flowchart LR
   1. **Guardias aguas arriba (`upstream_guards_checked`):** ¿hay un middleware, router, política `EntPrivacy`, límite de tipos o validador previo que bloquee la entrada antes del sumidero?
   2. **Modelo de amenazas (`threat_model_aligned = 1`):** ¿la entrada proviene realmente de un actor no confiable según `SECURITY.md`, o exige control de CLI local / configuración privilegiada (`FP-TRUSTED-CALLER-02`)?
   3. **Impacto cruzado real (`not_self_impact = 1`):** ¿cruza una frontera entre usuarios/tenants/privilegios o afecta disponibilidad global sin requerir auto-ataque (`FP-SELF-IMPACT-01`)?
-- **Garantía en SQLite:** `CHECK(verifier_agent <> proposer_agent)` y `TRIGGER trg_bounty_challenge_gate` bloquean en base de datos cualquier intento de auto-aprobación o `SURVIVED` incompleto.
+- **Compatibilidad OpenCode (`verificador` sin permisos bash/edit):** cuando el subagente verificador opera en modo solo-lectura (`bash: deny`), devuelve su dictamen estructurado al coordinador/ejecutor, quien lo registra literalmente en `bounty challenge --verifier verificador_adv ...`.
+- **Garantía en SQLite:** `CHECK(verifier_agent <> proposer_agent)`, `novelty_angle` (puerta anti-duplicado privado) y `TRIGGER trg_bounty_challenge_gate` bloquean en base de datos cualquier intento de auto-aprobación o `SURVIVED` superficial.
 
 ### Rol 4 — Reproductor R39 y Puerta Anti-Duplicados
 - Solo opera sobre claims en estado `SURVIVED` (`TRIGGER trg_bounty_proof_requires_survived` bloquea cualquier `prove` prematuro).

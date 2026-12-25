@@ -32,20 +32,21 @@ import sys
 
 sys.stdout.reconfigure(encoding="utf-8") if hasattr(sys.stdout, "reconfigure") else None
 
-DEFAULT_ROOT = os.path.join(os.path.expanduser("~"),
-                            ".config", "opencode", "skill", "trazer")
+_LOCAL_REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if os.path.isfile(os.path.join(_LOCAL_REPO, "SKILL.md")):
+    DEFAULT_ROOT = _LOCAL_REPO
+elif os.path.isfile(os.path.join(os.path.expanduser("~"), ".config", "opencode", "skills", "trazer", "SKILL.md")):
+    DEFAULT_ROOT = os.path.join(os.path.expanduser("~"), ".config", "opencode", "skills", "trazer")
+else:
+    DEFAULT_ROOT = os.path.join(os.path.expanduser("~"), ".config", "opencode", "skill", "trazer")
 DEFAULT_PM = os.path.join(os.path.expanduser("~"), "htb-lab",
                           "PROMPT_MAESTRO_GLM53_DEEPSEEK_ORQUESTADOR_HTB_WHITEHAT_v2.txt")
 
-# Resolución portable: home actual -> repo local -> directorio hermano ../htb-lab (o RTM_LAB_ROOT).
-if not os.path.exists(DEFAULT_ROOT):
-    _local_repo = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-    if os.path.isfile(os.path.join(_local_repo, "SKILL.md")):
-        DEFAULT_ROOT = _local_repo
+# Resolución portable: repo local del script -> ~/.claude/skills/trazer -> ../htb-lab (o RTM_LAB_ROOT).
 if not os.path.exists(DEFAULT_PM):
     _env_lab = os.environ.get("RTM_LAB_ROOT", "").strip()
     _sib_pm = os.path.join(
-        os.path.dirname(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))),
+        os.path.dirname(_LOCAL_REPO),
         "htb-lab",
         "PROMPT_MAESTRO_GLM53_DEEPSEEK_ORQUESTADOR_HTB_WHITEHAT_v2.txt",
     )

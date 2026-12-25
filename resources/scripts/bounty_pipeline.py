@@ -35,7 +35,11 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+import client_surface_auditor  # noqa: E402
+import diff_analyzer  # noqa: E402
+import graphql_authz_matrix  # noqa: E402
 import source_auditor  # noqa: E402
+import taint_tracer  # noqa: E402
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -127,6 +131,7 @@ CREATE TABLE IF NOT EXISTS bounty_challenges (
     upstream_guards_checked TEXT NOT NULL,
     threat_model_aligned INTEGER NOT NULL CHECK(threat_model_aligned IN (0, 1)),
     not_self_impact INTEGER NOT NULL CHECK(not_self_impact IN (0, 1)),
+    novelty_angle TEXT NOT NULL DEFAULT 'deep-invariant',
     verdict TEXT NOT NULL CHECK(verdict IN ('SURVIVED', 'REFUTED')),
     notes TEXT NOT NULL,
     created_at TEXT NOT NULL,
@@ -141,9 +146,10 @@ WHEN NEW.verdict = 'SURVIVED'
       NEW.threat_model_aligned <> 1
       OR NEW.not_self_impact <> 1
       OR length(trim(NEW.upstream_guards_checked)) < 10
+      OR length(trim(NEW.novelty_angle)) < 10
   )
 BEGIN
-    SELECT RAISE(ABORT, 'ADVERSARIAL_GATE_FAILED: SURVIVED requires threat_model_aligned=1, not_self_impact=1, and upstream_guards_checked>=10 chars');
+    SELECT RAISE(ABORT, 'ADVERSARIAL_GATE_FAILED: SURVIVED requires threat_model_aligned=1, not_self_impact=1, upstream_guards_checked>=10 chars, and novelty_angle>=10 chars (anti-private-dup gate)');
 END;
 
 CREATE TABLE IF NOT EXISTS bounty_proofs (
@@ -155,6 +161,7 @@ CREATE TABLE IF NOT EXISTS bounty_proofs (
     negative_control_cmd TEXT NOT NULL CHECK(length(trim(negative_control_cmd)) >= 4),
     negative_excerpt TEXT NOT NULL,
     negative_output_sha256 TEXT NOT NULL CHECK(length(negative_output_sha256) = 64),
+    executes_real_target_code INTEGER NOT NULL DEFAULT 1 CHECK(executes_real_target_code = 1),
     dedup_verdict TEXT NOT NULL CHECK(dedup_verdict IN ('CLEAR_LOCAL', 'REVIEWED_UNIQUE')),
     no_third_party_data INTEGER NOT NULL CHECK(no_third_party_data = 1),
     minimal_patch TEXT NOT NULL CHECK(length(trim(minimal_patch)) >= 8),
@@ -407,6 +414,7 @@ def challenge_claim(
     not_self_impact: bool,
     verdict: str,
     notes: str,
+    novelty_angle: str = "Non-obvious sibling variant / deep subsystem invariant",
 ) -> dict:
     verdict_up = verdict.upper().strip()
     challenge_id = f"CHG-{secrets.token_hex(4).upper()}"
@@ -422,8 +430,8 @@ def challenge_claim(
         con.execute(
             "INSERT INTO bounty_challenges("
             "challenge_id, claim_id, proposer_agent, verifier_agent, upstream_guards_checked, "
-            "threat_model_aligned, not_self_impact, verdict, notes, created_at"
-            ") VALUES(?,?,?,?,?,?,?,?,?,?)",
+            "threat_model_aligned, not_self_impact, novelty_angle, verdict, notes, created_at"
+            ") VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             (
                 challenge_id,
                 claim_id,
@@ -432,6 +440,7 @@ def challenge_claim(
                 upstream_guards_checked.strip(),
                 1 if threat_model_aligned else 0,
                 1 if not_self_impact else 0,
+                novelty_angle.strip(),
                 verdict_up,
                 notes.strip() or verdict_up,
                 now,
@@ -460,6 +469,7 @@ def prove_claim(
     dedup_verdict: str,
     no_third_party_data: bool,
     minimal_patch: str,
+    executes_real_target_code: bool = True,
 ) -> dict:
     proof_id = f"PRF-{secrets.token_hex(4).upper()}"
     pos_sha = _sha256_text(positive_output)
@@ -471,9 +481,9 @@ def prove_claim(
         con.execute(
             "INSERT INTO bounty_proofs("
             "proof_id, claim_id, positive_test_cmd, positive_excerpt, positive_output_sha256, "
-            "negative_control_cmd, negative_excerpt, negative_output_sha256, dedup_verdict, "
-            "no_third_party_data, minimal_patch, created_at"
-            ") VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            "negative_control_cmd, negative_excerpt, negative_output_sha256, executes_real_target_code, "
+            "dedup_verdict, no_third_party_data, minimal_patch, created_at"
+            ") VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 proof_id,
                 claim_id,
@@ -483,6 +493,7 @@ def prove_claim(
                 negative_control_cmd.strip(),
                 negative_output[:1000],
                 neg_sha,
+                1 if executes_real_target_code else 0,
                 dedup_verdict.strip().upper(),
                 1 if no_third_party_data else 0,
                 minimal_patch.strip(),
@@ -544,6 +555,7 @@ def export_submission_report(db_path: Path, claim_id: str, out_path: Path | None
         f"## 3. Adversarial Verification (False-Positive Elimination)\n\n"
         f"- **Upstream / Middleware Guards Checked:** {chal['upstream_guards_checked']}\n"
         f"- **Threat Model Alignment:** Verified (`1`) | **Non-Self-Impact:** Verified (`1`)\n"
+        f"- **Anti-Private-Dup Novelty Angle:** {chal['novelty_angle']}\n"
         f"- **Verifier Notes:** {chal['notes']}\n\n"
         f"## 4. Minimal Reproducible Proof & Negative Control (R39)\n\n"
         f"### A. Vulnerable Case (`{proof['positive_output_sha256'][:16]}...`)\n"
@@ -563,6 +575,137 @@ def export_submission_report(db_path: Path, claim_id: str, out_path: Path | None
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(md, encoding="utf-8")
     return md
+
+
+def quickstart_workspace(
+    workspace_dir: Path,
+    repo_path: Path,
+    program_id: str | None = None,
+    preset: str = "meta-whitehat",
+    workers: int = 3,
+    diff_commits: int = 20,
+) -> dict:
+    """One-command Bug Bounty workspace bootstrapper: runs all 6 static sensors + sharding."""
+    repo_path = repo_path.resolve()
+    if not repo_path.is_dir():
+        raise FileNotFoundError(f"Target repository directory does not exist: {repo_path}")
+
+    workspace_dir = workspace_dir.resolve()
+    workspace_dir.mkdir(parents=True, exist_ok=True)
+    shards_dir = workspace_dir / "shards"
+    shards_dir.mkdir(parents=True, exist_ok=True)
+
+    asset_name = repo_path.name
+    prog_id = program_id or f"{preset}-{asset_name}".lower()
+    db_path = workspace_dir / "bounty.db"
+
+    init_info = init_program(db_path, prog_id, preset, [asset_name, str(repo_path)])
+    surf = source_auditor.scan_surface(repo_path, top_n=25)
+    variants = source_auditor.hunt_variants(repo_path, auto_mode=True, min_peers=3, min_ratio=0.60)
+    py_taint = taint_tracer.scan_python_taint(repo_path) if "python" in surf["languages"] else {"taint_paths_found": 0, "findings": []}
+    gql = graphql_authz_matrix.extract_operations(repo_path)
+    client = client_surface_auditor.audit_client_repo(repo_path)
+    diffs = (
+        diff_analyzer.scan_repo_diffs(repo_path, commits=diff_commits)
+        if (repo_path / ".git").exists()
+        else {"signals_found": 0, "recommended_variant_guards": [], "signals": []}
+    )
+    shard_info = create_shards(db_path, prog_id, repo_path, workers=workers)
+
+    shard_files: list[str] = []
+    for sh in shard_info["shards"]:
+        sp = shards_dir / f"{sh['agent_handle']}.md"
+        sp.write_text(sh["brief_markdown"], encoding="utf-8")
+        shard_files.append(str(sp))
+
+    snapshot = {
+        "program": init_info,
+        "repo": str(repo_path),
+        "surface_summary": {
+            "languages": surf["languages"],
+            "security_docs": surf["security_docs"],
+            "fuzz_targets_detected": surf["fuzz_targets_detected"],
+            "total_hotspot_files": surf["total_hotspot_files"],
+            "top_hotspots": surf["hotspots"][:12],
+        },
+        "variants_summary": {
+            "variants_found": variants["variants_found"],
+            "top_candidates": variants["candidates"][:12],
+        },
+        "python_taint_summary": {
+            "taint_paths_found": py_taint["taint_paths_found"],
+            "top_findings": py_taint["findings"][:10],
+        },
+        "graphql_summary": {
+            "operations_found": gql["operations_found"],
+            "persisted_doc_ids": gql["persisted_doc_ids"],
+            "mutations_found": gql["mutations_found"],
+            "top_operations": gql["operations"][:10],
+        },
+        "client_surface_summary": {
+            "deeplinks_discovered": client["deeplinks_discovered"],
+            "findings_count": client["findings_count"],
+            "top_findings": client["findings"][:10],
+        },
+        "git_diff_summary": {
+            "signals_found": diffs["signals_found"],
+            "recommended_variant_guards": diffs["recommended_variant_guards"],
+            "top_signals": diffs["signals"][:10],
+        },
+        "shards": shard_files,
+    }
+    snap_path = workspace_dir / "recon_snapshot.json"
+    snap_path.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    hs_md = "\n".join(
+        f"- `{h['path']}` (score={h['score']}, {'fuzzed' if h['has_nearby_fuzzer'] else 'UNFUZZED'}, {', '.join(h['categories'])})"
+        for h in surf["hotspots"][:10]
+    ) or "- (No trust-boundary hotspots matched)"
+    var_md = "\n".join(
+        f"- `{c['file_path']}:{c['line']}` fn `{c['missing_function']}` omits `{c['guard']}` ({c['guarded_peers']}/{c['total_peers']} peers)"
+        for c in variants["candidates"][:10]
+    ) or "- (No automatic missing-guard outliers above 60% threshold)"
+    diff_md = "\n".join(
+        f"- `[{s['severity']}]` `{s['commit_sha']}` `{s['file_path']}:{s['line']}` `{s['signal_type']}` -- {s['detail']}"
+        for s in diffs["signals"][:8]
+    ) or "- (No high-risk recent diff regressions or not a git clone)"
+
+    brief_md = (
+        f"# Trazer Bounty Workspace -- `{asset_name}` (`{prog_id}`)\n\n"
+        f"- **Preset:** {init_info['display_name']} (`allow_active_scans=0`, `isolated_test_accounts=1`)\n"
+        f"- **Target Repo:** `{repo_path}`\n"
+        f"- **Ledger DB:** `{db_path}`\n"
+        f"- **Static Snapshot:** `{snap_path}`\n"
+        f"- **Shards Created:** {len(shard_files)} (`shards/hunter_w*.md`)\n\n"
+        f"## 1. Automated Sensor Telemetry\n"
+        f"- **Hotspot Files:** {surf['total_hotspot_files']} (Fuzz harnesses detected: {surf['fuzz_targets_detected']})\n"
+        f"- **Missing-Guard Sibling Variants:** {variants['variants_found']}\n"
+        f"- **Python AST Taint Paths:** {py_taint['taint_paths_found']}\n"
+        f"- **GraphQL / Relay Operations:** {gql['operations_found']} ({gql['persisted_doc_ids']} Relay `doc_id`s)\n"
+        f"- **Client / Mobile / Bridge Findings:** {client['findings_count']} ({client['deeplinks_discovered']} deep-links)\n"
+        f"- **Recent Git Diff Signals:** {diffs['signals_found']}\n\n"
+        f"## 2. Top Trust-Boundary Hotspots\n{hs_md}\n\n"
+        f"## 3. Top Missing-Guard Variant Leads\n{var_md}\n\n"
+        f"## 4. Recent Commit Diff Signals\n{diff_md}\n"
+    )
+    brief_path = workspace_dir / "WORKSPACE_BRIEF.md"
+    brief_path.write_text(brief_md, encoding="utf-8")
+
+    return {
+        "workspace": str(workspace_dir),
+        "db": str(db_path),
+        "brief": str(brief_path),
+        "snapshot": str(snap_path),
+        "shards": shard_files,
+        "counts": {
+            "hotspots": surf["total_hotspot_files"],
+            "variants": variants["variants_found"],
+            "python_taint": py_taint["taint_paths_found"],
+            "graphql_ops": gql["operations_found"],
+            "client_findings": client["findings_count"],
+            "diff_signals": diffs["signals_found"],
+        },
+    }
 
 
 def get_pipeline_status(db_path: Path, program_id: str | None = None) -> dict:
@@ -680,6 +823,19 @@ def run_self_test() -> dict:
         if not blocked_same_hash:
             raise AssertionError("CHECK failed to block identical positive/negative R39 output hashes")
 
+        # Negative Gate 5: Simulated/stub PoC (executes_real_target_code=False) MUST fail via SQLite CHECK
+        blocked_stub_poc = False
+        try:
+            prove_claim(
+                db, cid, "pytest -k vuln", "OUT_VULN", "pytest -k ctrl", "OUT_CTRL",
+                "CLEAR_LOCAL", True, "+ check_viewer_acl(ctx, tenant_id)",
+                executes_real_target_code=False,
+            )
+        except sqlite3.IntegrityError:
+            blocked_stub_poc = True
+        if not blocked_stub_poc:
+            raise AssertionError("CHECK failed to block simulated/stub PoC (executes_real_target_code=False)")
+
         # Valid R39 proof + report export
         prove_claim(
             db, cid,
@@ -699,7 +855,7 @@ def run_self_test() -> dict:
             "status": "PASS",
             "shards_created": sh["shards_created"],
             "claim_id": cid,
-            "negative_gates_enforced": 4,
+            "negative_gates_enforced": 5,
             "report_bytes": len(rep),
         }
 
@@ -707,6 +863,15 @@ def run_self_test() -> dict:
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Trazer multi-agent bounty sharding & adversarial verification ledger")
     sub = ap.add_subparsers(dest="subcmd", required=True)
+
+    p_qs = sub.add_parser("quickstart", help="One-command workspace bootstrap running all 6 static sensors + sharding")
+    p_qs.add_argument("--workspace", required=True, help="Output workspace folder for bounty.db and shard briefs")
+    p_qs.add_argument("--repo", required=True, help="Path to cloned target repository")
+    p_qs.add_argument("--program", default=None, help="Optional program ID")
+    p_qs.add_argument("--preset", default="meta-whitehat", choices=sorted(PROGRAM_PRESETS))
+    p_qs.add_argument("--workers", type=int, default=3)
+    p_qs.add_argument("--commits", type=int, default=20)
+    p_qs.add_argument("--json", action="store_true")
 
     p_init = sub.add_parser("init", help="Initialize a fail-closed Bug Bounty / Source Audit ledger")
     p_init.add_argument("--db", required=True, help="Path to bounty SQLite WAL database")
@@ -742,6 +907,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ch.add_argument("--upstream-check", required=True, help="Upstream middleware/validators inspected")
     p_ch.add_argument("--threat-model-ok", type=int, choices=[0, 1], required=True)
     p_ch.add_argument("--not-self-impact", type=int, choices=[0, 1], required=True)
+    p_ch.add_argument("--novelty-angle", default="Non-obvious sibling variant / deep subsystem invariant", help="Why this avoids private duplicate queues")
     p_ch.add_argument("--verdict", required=True, choices=["SURVIVED", "REFUTED", "survived", "refuted"])
     p_ch.add_argument("--notes", default="")
     p_ch.add_argument("--json", action="store_true")
@@ -754,6 +920,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pv.add_argument("--neg-cmd", required=True)
     p_pv.add_argument("--neg-out", required=True)
     p_pv.add_argument("--dedup", required=True, choices=["CLEAR_LOCAL", "REVIEWED_UNIQUE"])
+    p_pv.add_argument("--real-code", type=int, choices=[0, 1], default=1, help="1 = executed against real target code (0 = simulated stub -> blocked)")
     p_pv.add_argument("--no-pii", type=int, choices=[0, 1], default=1)
     p_pv.add_argument("--patch", required=True, help="Minimal root-cause patch snippet")
     p_pv.add_argument("--json", action="store_true")
@@ -784,7 +951,29 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(
                 f"[PASS] bounty_pipeline self-test: shards={res['shards_created']}, "
-                f"negative_gates={res['negative_gates_enforced']}/4, report={res['report_bytes']}B"
+                f"negative_gates={res['negative_gates_enforced']}/5, report={res['report_bytes']}B"
+            )
+        return 0
+
+    if args.subcmd == "quickstart":
+        res = quickstart_workspace(
+            Path(args.workspace),
+            Path(args.repo),
+            program_id=args.program,
+            preset=args.preset,
+            workers=args.workers,
+            diff_commits=args.commits,
+        )
+        if args.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            c = res["counts"]
+            print(
+                f"[READY] Bounty workspace created at {res['workspace']}\n"
+                f"  Brief   : {res['brief']}\n"
+                f"  Shards  : {len(res['shards'])} worker briefs\n"
+                f"  Sensors : hotspots={c['hotspots']}, variants={c['variants']}, taint={c['python_taint']}, "
+                f"graphql={c['graphql_ops']}, client={c['client_findings']}, diffs={c['diff_signals']}"
             )
         return 0
 
@@ -815,6 +1004,7 @@ def main(argv: list[str] | None = None) -> int:
         res = challenge_claim(
             Path(args.db), args.claim, args.verifier, args.upstream_check,
             bool(args.threat_model_ok), bool(args.not_self_impact), args.verdict, args.notes,
+            novelty_angle=args.novelty_angle,
         )
         print(json.dumps(res, indent=2, ensure_ascii=False) if args.json else f"[{res['verdict']}] {res['claim_id']} challenged by {res['verifier_agent']}")
         return 0
@@ -823,6 +1013,7 @@ def main(argv: list[str] | None = None) -> int:
         res = prove_claim(
             Path(args.db), args.claim, args.pos_cmd, args.pos_out,
             args.neg_cmd, args.neg_out, args.dedup, bool(args.no_pii), args.patch,
+            executes_real_target_code=bool(args.real_code),
         )
         print(json.dumps(res, indent=2, ensure_ascii=False) if args.json else f"[PROVEN] {res['claim_id']} -> {res['proof_id']}")
         return 0

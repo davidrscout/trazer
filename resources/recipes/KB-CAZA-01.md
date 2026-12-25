@@ -11,7 +11,7 @@ El prompt de engagement NO trae target: «lanza un pentest», «ataca algo», «
 
 ## Ejecución exacta (argv tipado)
 ```bash
-cd "<raíz de la skill>"   # canónica: ~/.claude/skills/trazer
+cd "<raíz de la skill>"   # canónica: ~/.config/opencode/skills/trazer
 python -B resources/scripts/target_hunt.py --db "./pentest-example/engagement.db"   # ranking humano + señal de rotación
 python -B resources/scripts/target_hunt.py --include-activo --json                              # machine-readable
 python -B resources/scripts/target_hunt.py --log-db "<db>" --eng <engagement_id>                # + fila en decisions

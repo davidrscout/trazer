@@ -6,13 +6,13 @@ Target PHP con posible `include()`/`require()` de parámetros (`.php?page=`, the
 
 ## Precondiciones verificables
 - Python 3.x en el operador (stdlib pura, cero deps — verificado 3.12.10, 25-dic-2026).
-- Herramienta instalada en `C:/Users/ADMIN/htb-lab/tools/bin/BTteaLFI/v3.0-beta.20/bttealfi.py` (fila TR-BTF-01 + `_manifest.json` completo).
+- Herramienta instalada en `~/htb-lab/tools/bin/BTteaLFI/v3.0-beta.20/bttealfi.py` (fila TR-BTF-01 + `_manifest.json` completo).
 - Parámetro inyectable identificado, o `-r requestfile` de Burp.
 - RCE vía `data://` exige `allow_url_include=On` en el target (default Off en PHP 8 → el fallback log-poisoning beta.20 cubre ese caso; en Windows con `php -S` los logs van a stderr: apuntar `error_log` a fichero o usar RFI/CGI).
 
 ## Ejecución exacta (argv tipado)
 ```bash
-cd "C:/Users/ADMIN/htb-lab/tools/bin/BTteaLFI/v3.0-beta.20"
+cd "~/htb-lab/tools/bin/BTteaLFI/v3.0-beta.20"
 # escaneo completo (12 técnicas; SUP/RC politan — ver gotchas)
 python bttealfi.py -u "http://TARGET/vuln.php?page=" --batch --timeout 5
 # presupuesto acotado: saltar las técnicas de polls

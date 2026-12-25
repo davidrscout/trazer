@@ -10,11 +10,11 @@ Por defecto (`--check`, modo seguro R20) NO modifica nada fuera de un directorio
   3. Ejecuta `init_engagement.py self-test` (31 tablas SQLite WAL/FK + invariantes R42/R39).
   4. Ejecuta `route_rank.py self-test` (fórmula v2 + locks R24 + muerte 2x + backtracking R12).
   5. Ejecuta `read_ext4.py --self-test` (imagen ext4 sintética + verificación SHA256).
-  6. Informa del estado de rutas esperadas en el host (`~/.config/opencode/skill/trazer`,
+  6. Informa del estado de rutas esperadas en el host (`~/.config/opencode/skills/trazer`,
      `~/htb-lab`) y limpieza del árbol Git antes de copiar al pendrive.
 
 Solo si el usuario pasa explícitamente `--install-skill` (respetando R20):
-  - Sincroniza la skill hacia `~/.config/opencode/skill/trazer` con un manifiesto
+  - Sincroniza la skill hacia `~/.config/opencode/skills/trazer` con un manifiesto
     de archivos propios; conserva `.git`, secretos, loot, evidencias y archivos ajenos.
     Solo retira archivos que una instalación anterior registró como suyos.
   - Crea la estructura base `~/htb-lab/` si no existe.
@@ -133,7 +133,11 @@ def check_py_compile() -> bool:
 
 def inspect_host_paths(pm_path: str | None = None) -> None:
     home = os.path.expanduser("~")
-    skill_dst = os.path.join(home, ".config", "opencode", "skill", "trazer")
+    skill_dst = os.path.join(home, ".config", "opencode", "skills", "trazer")
+    if not os.path.isdir(skill_dst):
+        alt_dst = os.path.join(home, ".config", "opencode", "skill", "trazer")
+        if os.path.isdir(alt_dst):
+            skill_dst = alt_dst
     lab_dir = os.path.join(home, "htb-lab")
     orch_doc = os.path.join(REPO_ROOT, "ops", "orchestrator-doctrine.md")
     eff_pm = os.path.abspath(pm_path) if pm_path else _discover_default_pm()
@@ -171,7 +175,7 @@ def inspect_host_paths(pm_path: str | None = None) -> None:
 
 def install_skill(target_root: str | None = None, create_lab_skeleton: bool = True) -> None:
     home = os.path.expanduser("~")
-    dst = os.path.abspath(target_root or os.path.join(home, ".config", "opencode", "skill", "trazer"))
+    dst = os.path.abspath(target_root or os.path.join(home, ".config", "opencode", "skills", "trazer"))
     if os.path.abspath(dst) == REPO_ROOT:
         raise RuntimeError("El repositorio actual ya está ubicado en la ruta destino de la skill.")
 

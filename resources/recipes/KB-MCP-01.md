@@ -15,8 +15,8 @@ python -B trazer.py mcp
 ```
 
 ## Parser/salida esperada
-- En modo `--self-test`: `[PASS] trazer_mcp self-test: 11 MCP tools verified (2024-11-05)`.
-- En modo servidor (`stdio`): responde a `initialize`, `ping`, `tools/list` y `tools/call` auto-detectando tanto JSON-RPC delimitado por nueva línea como cabeceras `Content-Length:`. Expone 11 herramientas (`trazer_audit_surface`, `trazer_hunt_variants`, `trazer_dedup_check`, `trazer_diff_hunt`, `trazer_memory_match`, `trazer_bounty_init`, `trazer_bounty_shard`, `trazer_bounty_propose`, `trazer_bounty_challenge`, `trazer_bounty_prove`, `trazer_bounty_report`).
+- En modo `--self-test`: `[PASS] trazer_mcp self-test: 18 MCP tools verified (2024-11-05)`.
+- En modo servidor (`stdio`): responde a `initialize`, `ping`, `tools/list` y `tools/call` auto-detectando tanto JSON-RPC delimitado por nueva línea como cabeceras `Content-Length:`. Expone 18 herramientas (`trazer_audit_surface`, `trazer_hunt_variants`, `trazer_dedup_check`, `trazer_diff_hunt`, `trazer_memory_match`, `trazer_bounty_init`, `trazer_bounty_shard`, `trazer_bounty_propose`, `trazer_bounty_challenge`, `trazer_bounty_prove`, `trazer_bounty_report`, `trazer_bounty_quickstart`, `trazer_taint_python`, `trazer_taint_callchain`, `trazer_graphql_extract`, `trazer_graphql_eval_diff`, `trazer_client_audit`, `trazer_diff_audit`).
 
 ## Prueba positiva (oráculo R39) — 2026-12-26
 Verificado el ciclo JSON-RPC completo en memoria (`run_self_test`):
@@ -29,4 +29,4 @@ Verificado el ciclo JSON-RPC completo en memoria (`run_self_test`):
 - Siempre pasar `-B` a Python para evitar generación de `__pycache__` en directorios compartidos o pendrives de auditoría.
 
 ## Historial versión
-v1 (2026-12-26): servidor MCP stdio dual-framing (newline JSON-RPC + `Content-Length`) integrado en `trazer.py mcp` con 11 herramientas verificadas.
+v1 (2026-12-26): servidor MCP stdio dual-framing (newline JSON-RPC + `Content-Length`) integrado en `trazer.py mcp` con 18 herramientas verificadas.

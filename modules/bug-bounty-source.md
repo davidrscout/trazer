@@ -39,18 +39,21 @@ En plataformas endurecidas, los fallos clásicos de inyección son raros; las re
 
 ## 3. Pipeline Operativo Ejecutable v2.0 (6 Fases + Motores Deterministas)
 
-### Fase A — Inicialización ROE, Threat Model y Diff-Hunting (solo lectura)
+### Fase A — Arranque en 1 Comando (`bounty quickstart`), Threat Model y Diff-Audit
 1. Lee `SECURITY.md` y extrae las **promesas explícitas de seguridad** del proyecto.
-2. Inicializa el ledger fail-closed y escanea parches recientes (donde suelen quedar variantes hermanas sin cubrir):
+2. Lanza `bounty quickstart` para inicializar `bounty.db` con Safe-Harbor, ejecutar de golpe los **6 sensores estáticos** (hotspots no fuzzeados, variantes sin guardia, taint AST, operaciones GraphQL/Relay `doc_id`, manifiestos móviles/WebViews/`postMessage` y regresiones en `git diff`) y generar las tajadas por subagente (`WORKSPACE_BRIEF.md` + `shards/hunter_w*.md`):
    ```bash
-   python -B trazer.py bounty init --db ./bounty.db --program meta-target --preset meta-whitehat --scope <repo_o_asset>
-   python -B trazer.py diff-hunt <ruta_repo_local> --limit 40
+   python -B trazer.py bounty quickstart --workspace ./meta-hunt --repo <ruta_repo_local> --preset meta-whitehat --workers 3
+   python -B trazer.py diff-audit scan <ruta_repo_local> --commits 30
    ```
 
-### Fase B — Escaneo Determinista de Superficie y Fronteras (`source_auditor.py`)
-Filtra miles de archivos hasta los 15–25 puntos calientes reales (priorizando código de producción **no cubierto por fuzzers** donde cruzan parsers + memoria o GraphQL + permisos):
+### Fase B — Escaneo Determinista de Superficie, Clientes y Taint (`source_auditor` + `taint_tracer` + `client_surface_auditor`)
+Filtra miles de archivos hasta los puntos calientes reales y verifica alcanzabilidad sin middlewares previos:
 ```bash
 python -B trazer.py audit-src surface <ruta_repo_local> --top 20
+python -B trazer.py taint taint-py <ruta_repo_local>
+python -B trazer.py taint callchain <ruta_repo_local> --sink <funcion_o_archivo:linea>
+python -B trazer.py client-audit scan <ruta_repo_local>
 ```
 
 ### Fase C — Caza Automática de Variantes y Memoria de Arquetipos
@@ -83,12 +86,17 @@ python -B trazer.py audit-src surface <ruta_repo_local> --top 20
      --verdict SURVIVED --notes "<por qué ninguna capa previa bloquea el flujo>"
    ```
 
-### Fase E — Validación Multi-Rol en Apps Vivas (cuando el target es Web / API / GraphQL)
-Construye la matriz `(Cuenta Test A propietaria, Cuenta Test A rol menor, Cuenta Test B externa) × (Mutación / ID secundario)` con `resources/scripts/http_workbench.py` (`diff`), verificando siempre estado antes/después con sesión fresca (R39).
-
-### Fase F — Control Negativo R39, Deduplicación y Exportación Bloqueada
-1. Ejecuta el control anti-duplicados local + verificación de PRs/GHSA upstream:
+### Fase E — Validación Multi-Rol en Apps Vivas (cuando el target es Web / API / GraphQL / Relay)
+1. Extrae mutaciones GraphQL, `doc_id` persistidos de Relay e identificadores secundarios (`business_id`, `ad_account_id`, `page_id`, `pixel_id`, `workspace_id`) desde bundles JS o esquemas locales:
    ```bash
+   python -B trazer.py graphql extract <ruta_bundles_o_repo>
+   ```
+2. Construye la matriz `(Cuenta Test A propietaria, Cuenta Test A rol menor, Cuenta Test B externa, Cuenta Test B revocada)` usando `resources/scripts/http_workbench.py` (`diff`) y evalúa las respuestas JSON `200 OK` con `python -B trazer.py graphql eval-diff --owner a.json --challenger b.json --kind mutation` para distinguir denegaciones reales de fugas parciales de campos.
+
+### Fase F — Control Negativo R39, Scaffolder Unitario, Deduplicación y Exportación Bloqueada
+1. Genera la plantilla de test unitario dual (`control_*_healthy` vs `issue_*_invariant_break`) y ejecuta el control anti-duplicados local + verificación de PRs/GHSA upstream:
+   ```bash
+   python -B trazer.py diff-audit scaffold-test --lang rust --name <slug> --out ./repro_test.rs
    python -B trazer.py audit-src dedup <ruta_repo_local> --query "<palabras_clave_técnicas>"
    ```
 2. Ejecuta dos casos lado a lado en el harness local (`control_*` sano vs `issue_*` vulnerable) y sella la prueba diferencial (SQLite bloquea `prove` si el claim no está en `SURVIVED` o si ambos hashes coinciden):
