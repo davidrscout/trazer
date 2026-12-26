@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Trazer (Red Hunter) v2.1 — Unified CLI & MCP Entrypoint.
+"""Trazer (Red Hunter) v2.2 — Unified CLI & MCP Entrypoint.
 
 Wraps Trazer's portable Python 3 tooling behind a single ergonomic command,
 including v2.0's deterministic AST/variant static auditor (`audit-src`),
@@ -22,8 +22,9 @@ SCRIPTS = ROOT / "resources" / "scripts"
 
 COMMANDS: dict[str, tuple[str, str]] = {
     "lint": ("doctrine_lint.py", "Verify doctrine coherence, rules, and live references"),
-    "test": ("regression_harness.py", "Run the 18-guardian causal regression harness"),
-    "audit-src": ("source_auditor.py", "AST/static trust-boundary surface, variant hunter & dedup check"),
+    "test": ("regression_harness.py", "Run the 19-guardian causal regression harness"),
+    "audit-src": ("source_auditor.py", "AST/static trust-boundary surface, variant hunter & live GHSA dedup"),
+    "sys-audit": ("systems_invariant_auditor.py", "C/C++, Rust & Go allocation-overflow, unsafe & async-lifetime auditor"),
     "taint": ("taint_tracer.py", "Python AST parameter-to-sink taint & cross-file call-chain dominators"),
     "graphql": ("graphql_authz_matrix.py", "Relay doc_id / GraphQL extractor & HTTP-200 AuthZ differential oracle"),
     "client-audit": ("client_surface_auditor.py", "Android/iOS manifests, WebViews, React Native/JSI & postMessage auditor"),
@@ -49,11 +50,11 @@ COMMANDS: dict[str, tuple[str, str]] = {
 
 
 def print_help() -> None:
-    print("Trazer (Red Hunter) v2.1 — Autonomous Bounty & Multi-Agent Offensive Security Engine")
+    print("Trazer (Red Hunter) v2.2 — Autonomous Bounty & Multi-Agent Offensive Security Engine")
     print("Authorized use only. See LEGAL.md before running active commands.\n")
     print("Usage: python -B trazer.py <command> [args...]\n")
     print("Built-in Commands:")
-    print("  check      Run doctrine linter + 18-guardian causal regression harness in one step")
+    print("  check      Run doctrine linter + 19-guardian causal regression harness in one step")
     print("  diff-hunt  Read-only local git security-commit & SECURITY.md audit helper")
     print("\nEngine Commands:")
     for name, (_, desc) in COMMANDS.items():

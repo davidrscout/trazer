@@ -27,7 +27,7 @@ jobs:
         run: |
           python -B trazer.py lint
 
-      - name: Run 18-guardian causal regression harness + 8 negative mutations
+      - name: Run 19-guardian causal regression harness + 9 negative mutations
         run: |
           python -B resources/scripts/regression_harness.py --self-test
 

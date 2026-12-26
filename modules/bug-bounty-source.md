@@ -41,10 +41,10 @@ En plataformas endurecidas, los fallos clásicos de inyección son raros; las re
 
 ### Fase A — Arranque en 1 Comando (`bounty quickstart`), Threat Model y Diff-Audit
 1. Lee `SECURITY.md` y extrae las **promesas explícitas de seguridad** del proyecto.
-2. Lanza `bounty quickstart` para inicializar `bounty.db` con Safe-Harbor, ejecutar de golpe los **6 sensores estáticos** (hotspots no fuzzeados, variantes sin guardia, taint AST, operaciones GraphQL/Relay `doc_id`, manifiestos móviles/WebViews/`postMessage` y regresiones en `git diff`) y generar las tajadas por subagente (`WORKSPACE_BRIEF.md` + `shards/hunter_w*.md`):
+2. Lanza `bounty quickstart` (o directamente `/meta-hunt <repo>` en OpenCode) para inicializar `bounty.db` con Safe-Harbor, ejecutar de golpe los **7 sensores estáticos** (hotspots no fuzzeados, variantes sin guardia, overflows/memoria C++/Rust/Go, taint AST Python, operaciones GraphQL/Relay `doc_id`, manifiestos móviles/WebViews/`postMessage` y regresiones en `git diff`) y generar las tajadas por subagente (`WORKSPACE_BRIEF.md` + `shards/hunter_w*.md`):
    ```bash
-   python -B trazer.py bounty quickstart --workspace ./meta-hunt --repo <ruta_repo_local> --preset meta-whitehat --workers 3
-   python -B trazer.py diff-audit scan <ruta_repo_local> --commits 30
+   python -B ~/.config/opencode/skills/trazer/trazer.py bounty quickstart --workspace ./meta-hunt --repo <ruta_repo_local> --preset meta-whitehat --workers 3
+   python -B ~/.config/opencode/skills/trazer/trazer.py sys-audit scan <ruta_repo_local> --top 25
    ```
 
 ### Fase B — Escaneo Determinista de Superficie, Clientes y Taint (`source_auditor` + `taint_tracer` + `client_surface_auditor`)
@@ -96,8 +96,8 @@ python -B trazer.py client-audit scan <ruta_repo_local>
 ### Fase F — Control Negativo R39, Scaffolder Unitario, Deduplicación y Exportación Bloqueada
 1. Genera la plantilla de test unitario dual (`control_*_healthy` vs `issue_*_invariant_break`) y ejecuta el control anti-duplicados local + verificación de PRs/GHSA upstream:
    ```bash
-   python -B trazer.py diff-audit scaffold-test --lang rust --name <slug> --out ./repro_test.rs
-   python -B trazer.py audit-src dedup <ruta_repo_local> --query "<palabras_clave_técnicas>"
+   python -B ~/.config/opencode/skills/trazer/trazer.py diff-audit scaffold-test --lang rust --name <slug> --out ./repro_test.rs
+   python -B ~/.config/opencode/skills/trazer/trazer.py audit-src dedup <ruta_repo_local> --query "<palabras_clave_técnicas>" --online
    ```
 2. Ejecuta dos casos lado a lado en el harness local (`control_*` sano vs `issue_*` vulnerable) y sella la prueba diferencial (SQLite bloquea `prove` si el claim no está en `SURVIVED` o si ambos hashes coinciden):
    ```bash

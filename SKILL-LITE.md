@@ -30,27 +30,28 @@ description: Lean (~6 KB) high-signal execution kernel of Trazer v2.0 for parall
 Load `modules/bug-bounty-source.md` (and `ops/multi-agent-bounty.md` when running parallel workers):
 
 ```bash
-# 0. One-command workspace bootstrap (runs all 6 static sensors + worker sharding)
-python -B trazer.py bounty quickstart --workspace ./meta-hunt --repo <local_repo> --preset meta-whitehat --workers 3
+# 0. One-command workspace bootstrap (runs all 7 static sensors + worker sharding)
+python -B ~/.config/opencode/skills/trazer/trazer.py bounty quickstart --workspace ./meta-hunt --repo <local_repo> --preset meta-whitehat --workers 3
 
-# 1. Deep static follow-up: taint dataflow, reverse call-chains, GraphQL doc_ids, client bridges & git diffs
-python -B trazer.py audit-src variants <local_repo> --auto
-python -B trazer.py taint callchain <local_repo> --sink <function_or_file:line>
-python -B trazer.py taint taint-py <local_repo>
-python -B trazer.py graphql extract <local_repo_or_bundles>
-python -B trazer.py client-audit scan <local_repo>
-python -B trazer.py diff-audit scan <local_repo> --commits 25
+# 1. Deep static follow-up: C++/Rust/Go memory & overflows, AST taint, call-chains, GraphQL doc_ids, client bridges & git diffs
+python -B ~/.config/opencode/skills/trazer/trazer.py sys-audit scan <local_repo> --top 25
+python -B ~/.config/opencode/skills/trazer/trazer.py audit-src variants <local_repo> --auto
+python -B ~/.config/opencode/skills/trazer/trazer.py taint callchain <local_repo> --sink <function_or_file:line>
+python -B ~/.config/opencode/skills/trazer/trazer.py taint taint-py <local_repo>
+python -B ~/.config/opencode/skills/trazer/trazer.py graphql extract <local_repo_or_bundles>
+python -B ~/.config/opencode/skills/trazer/trazer.py client-audit scan <local_repo>
+python -B ~/.config/opencode/skills/trazer/trazer.py diff-audit scan <local_repo> --commits 25
 
-# 2. Cross-engagement archetype & false-positive trap check
-python -B trazer.py memory match --signals "<observed_sinks_or_keywords>" --lang <lang>
+# 2. Cross-engagement archetype, FP-trap & HexBrain 15k-report check
+python -B ~/.config/opencode/skills/trazer/trazer.py memory match --signals "<observed_sinks_or_keywords>" --lang <lang>
 
-# 3. Propose -> Independent Skeptical Challenge -> R39 Dual Test Proof -> Locked Report
-python -B trazer.py bounty propose --db ./meta-hunt/bounty.db --program meta-whitehat-<repo> --agent hunter_w1 ...
-python -B trazer.py bounty challenge --db ./meta-hunt/bounty.db --claim <CLM-ID> --verifier verifier_skeptic ...
-python -B trazer.py diff-audit scaffold-test --lang rust --name <slug> --out ./repro_test.rs
-python -B trazer.py audit-src dedup <local_repo> --query "<technical_keywords>"
-python -B trazer.py bounty prove --db ./meta-hunt/bounty.db --claim <CLM-ID> ...
-python -B trazer.py bounty report --db ./meta-hunt/bounty.db --claim <CLM-ID> --out ./meta-hunt/report.md
+# 3. Propose -> Independent Skeptical Challenge -> R39 Dual Test Proof -> Live Online Dedup -> Locked Report
+python -B ~/.config/opencode/skills/trazer/trazer.py bounty propose --db ./meta-hunt/bounty.db --program meta-whitehat-<repo> --agent hunter_w1 ...
+python -B ~/.config/opencode/skills/trazer/trazer.py bounty challenge --db ./meta-hunt/bounty.db --claim <CLM-ID> --verifier verificador_adv ...
+python -B ~/.config/opencode/skills/trazer/trazer.py diff-audit scaffold-test --lang rust --name <slug> --out ./repro_test.rs
+python -B ~/.config/opencode/skills/trazer/trazer.py audit-src dedup <local_repo> --query "<technical_keywords>" --online
+python -B ~/.config/opencode/skills/trazer/trazer.py bounty prove --db ./meta-hunt/bounty.db --claim <CLM-ID> --real-code 1 ...
+python -B ~/.config/opencode/skills/trazer/trazer.py bounty report --db ./meta-hunt/bounty.db --claim <CLM-ID> --out ./meta-hunt/report.md
 ```
 
 ### Track B — Authorized Lab / Application / Infrastructure Engagement

@@ -33,12 +33,13 @@ import diff_analyzer  # noqa: E402
 import graphql_authz_matrix  # noqa: E402
 import pattern_memory  # noqa: E402
 import source_auditor  # noqa: E402
+import systems_invariant_auditor  # noqa: E402
 import taint_tracer  # noqa: E402
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {
     "name": "trazer-mcp",
-    "version": "2.1.0",
+    "version": "2.2.0",
 }
 
 MCP_TOOLS: list[dict[str, Any]] = [
@@ -72,13 +73,15 @@ MCP_TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trazer_dedup_check",
-        "description": "Pre-submission duplicate risk check against local git commit history, SECURITY.md, and changelogs.",
+        "description": "Pre-submission duplicate risk check against local git history, SECURITY.md, changelogs, and optional live GitHub GHSA/PRs/issues.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "repo": {"type": "string", "description": "Path to local repository"},
                 "query": {"type": "string", "description": "Technical keywords describing the candidate bug"},
                 "limit": {"type": "integer", "default": 100},
+                "online": {"type": "boolean", "default": False, "description": "Query live GitHub GHSA, PRs, and issues via `gh`"},
+                "remote": {"type": "string", "description": "Optional explicit GitHub owner/repo slug"},
             },
             "required": ["repo", "query"],
         },
@@ -299,6 +302,19 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "required": ["repo"],
         },
     },
+    {
+        "name": "trazer_systems_audit",
+        "description": "Audit C/C++, Rust, and Go code for allocation arithmetic overflows, unsafe set_len/from_raw_parts invariant gaps, unbounded memcpy, and async dangling captures.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "repo": {"type": "string"},
+                "top_n": {"type": "integer", "default": 40},
+                "include_tests": {"type": "boolean", "default": False},
+            },
+            "required": ["repo"],
+        },
+    },
 ]
 
 
@@ -336,6 +352,8 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             Path(args["repo"]),
             query=str(args["query"]),
             limit=int(args.get("limit", 100)),
+            online=bool(args.get("online", False)),
+            remote_slug=args.get("remote"),
         )
     if name == "trazer_diff_hunt":
         return _call_diff_hunt(str(args["repo"]), int(args.get("limit", 25)))
@@ -426,6 +444,12 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             Path(args["repo"]),
             commits=int(args.get("commits", 20)),
             rev_range=args.get("rev_range"),
+        )
+    if name == "trazer_systems_audit":
+        return systems_invariant_auditor.scan_systems_invariants(
+            Path(args["repo"]),
+            include_tests=bool(args.get("include_tests", False)),
+            top_n=int(args.get("top_n", 40)),
         )
     raise KeyError(f"Unknown MCP tool: {name!r}")
 

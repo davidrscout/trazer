@@ -39,6 +39,7 @@ import client_surface_auditor  # noqa: E402
 import diff_analyzer  # noqa: E402
 import graphql_authz_matrix  # noqa: E402
 import source_auditor  # noqa: E402
+import systems_invariant_auditor  # noqa: E402
 import taint_tracer  # noqa: E402
 
 try:
@@ -602,6 +603,11 @@ def quickstart_workspace(
     init_info = init_program(db_path, prog_id, preset, [asset_name, str(repo_path)])
     surf = source_auditor.scan_surface(repo_path, top_n=25)
     variants = source_auditor.hunt_variants(repo_path, auto_mode=True, min_peers=3, min_ratio=0.60)
+    sys_inv = (
+        systems_invariant_auditor.scan_systems_invariants(repo_path, top_n=25)
+        if any(k in surf["languages"] for k in ("rust", "c_cpp", "go"))
+        else {"findings_total": 0, "findings": []}
+    )
     py_taint = taint_tracer.scan_python_taint(repo_path) if "python" in surf["languages"] else {"taint_paths_found": 0, "findings": []}
     gql = graphql_authz_matrix.extract_operations(repo_path)
     client = client_surface_auditor.audit_client_repo(repo_path)
@@ -631,6 +637,10 @@ def quickstart_workspace(
         "variants_summary": {
             "variants_found": variants["variants_found"],
             "top_candidates": variants["candidates"][:12],
+        },
+        "systems_invariants_summary": {
+            "findings_total": sys_inv["findings_total"],
+            "top_findings": sys_inv["findings"][:12],
         },
         "python_taint_summary": {
             "taint_paths_found": py_taint["taint_paths_found"],
@@ -680,6 +690,7 @@ def quickstart_workspace(
         f"## 1. Automated Sensor Telemetry\n"
         f"- **Hotspot Files:** {surf['total_hotspot_files']} (Fuzz harnesses detected: {surf['fuzz_targets_detected']})\n"
         f"- **Missing-Guard Sibling Variants:** {variants['variants_found']}\n"
+        f"- **C/C++/Rust/Go Memory & Overflow Leads:** {sys_inv['findings_total']}\n"
         f"- **Python AST Taint Paths:** {py_taint['taint_paths_found']}\n"
         f"- **GraphQL / Relay Operations:** {gql['operations_found']} ({gql['persisted_doc_ids']} Relay `doc_id`s)\n"
         f"- **Client / Mobile / Bridge Findings:** {client['findings_count']} ({client['deeplinks_discovered']} deep-links)\n"
@@ -700,6 +711,7 @@ def quickstart_workspace(
         "counts": {
             "hotspots": surf["total_hotspot_files"],
             "variants": variants["variants_found"],
+            "systems_invariants": sys_inv["findings_total"],
             "python_taint": py_taint["taint_paths_found"],
             "graphql_ops": gql["operations_found"],
             "client_findings": client["findings_count"],

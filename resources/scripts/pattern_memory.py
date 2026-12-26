@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import sqlite3
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -67,6 +69,62 @@ def load_kb(kb_path: Path = DEFAULT_KB, local_store: Path | None = None) -> dict
     return {"archetypes": archetypes, "fp_traps": fp_traps}
 
 
+def _discover_hexbrain_db() -> Path | None:
+    env_db = os.environ.get("HEXBRAIN_DB", "").strip()
+    if env_db and Path(env_db).is_file():
+        return Path(env_db)
+    env_home = os.environ.get("HEXBRAIN_HOME", "").strip()
+    if env_home and (Path(env_home) / "data" / "hexbrain.db").is_file():
+        return Path(env_home) / "data" / "hexbrain.db"
+    # Portable relative sibling check (e.g. <workspace>/_externos/hexbrainai/data/hexbrain.db)
+    for base in (REPO_ROOT.parent, Path.cwd()):
+        cand = base / "_externos" / "hexbrainai" / "data" / "hexbrain.db"
+        if cand.is_file():
+            return cand
+    return None
+
+
+def _query_hexbrain_priors(tokens: set[str], limit: int = 5) -> list[dict]:
+    db_p = _discover_hexbrain_db()
+    if not db_p:
+        return []
+    long_toks = sorted([t for t in tokens if len(t) >= 4], key=len, reverse=True)[:4]
+    if not long_toks:
+        return []
+    where_clauses = " OR ".join(["LOWER(title) LIKE ? OR LOWER(COALESCE(weakness,'')) LIKE ?"] * len(long_toks))
+    params: list[object] = []
+    for t in long_toks:
+        pat = f"%{t}%"
+        params.extend([pat, pat])
+    params.append(limit)
+    out: list[dict] = []
+    try:
+        con = sqlite3.connect(f"file:{db_p.as_posix()}?mode=ro", uri=True, timeout=5.0)
+        con.row_factory = sqlite3.Row
+        try:
+            rows = con.execute(
+                f"SELECT program_name, title, severity, COALESCE(NULLIF(weakness,''), weakness_guess, '') AS w, "
+                f"COALESCE(bounty, 0) AS b FROM reports WHERE ({where_clauses}) "
+                f"ORDER BY COALESCE(bounty, 0) DESC LIMIT ?",
+                params,
+            ).fetchall()
+            for r in rows:
+                out.append(
+                    {
+                        "program": r["program_name"] or "public-disclosed",
+                        "title": (r["title"] or "")[:110],
+                        "severity": r["severity"] or "unknown",
+                        "weakness": (r["w"] or "")[:70],
+                        "bounty_usd": float(r["b"] or 0.0),
+                    }
+                )
+        finally:
+            con.close()
+    except Exception:
+        return []
+    return out
+
+
 def match_signals(
     signals_text: str,
     language: str | None = None,
@@ -117,11 +175,14 @@ def match_signals(
                 }
             )
 
+    hexbrain_priors = _query_hexbrain_priors(tokens, limit=5)
+
     return {
         "signals": signals_text,
         "language": lang_low,
         "matched_archetypes": ranked_arch[:6],
         "fp_traps_to_refute": matched_fps[:5],
+        "hexbrain_historical_priors": hexbrain_priors,
     }
 
 
@@ -264,6 +325,10 @@ def main(argv: list[str] | None = None) -> int:
                 print("\n--- Adversarial FP Traps to Refute Before Proposing ---")
                 for fp in res["fp_traps_to_refute"]:
                     print(f"  ! [{fp['id']}] {fp['title']}: {fp['rejection_reason']}")
+            if res.get("hexbrain_historical_priors"):
+                print("\n--- Historical Disclosed Bounty Priors (HexBrain Corpus) ---")
+                for hp in res["hexbrain_historical_priors"]:
+                    print(f"  $ {hp['bounty_usd']:>8,.0f} | [{hp['severity']}] {hp['program']}: {hp['title']}")
         return 0
 
     if args.subcmd == "record":

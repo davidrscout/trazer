@@ -21,6 +21,7 @@ import ast
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -593,7 +594,16 @@ def _count_braces_clean(line: str) -> tuple[int, int]:
                 break
             if ch == "#" and i == 0:
                 break
-            if ch in ('"', "'", "`"):
+            if ch == "'":
+                # Distinguish char literal ('x', '\n', '\u{10}') from Rust lifetime ('a, 'static, '_)
+                close_idx = line.find("'", i + 1)
+                if close_idx != -1 and (
+                    close_idx == i + 2
+                    or (i + 1 < n and line[i + 1] == "\\" and close_idx <= i + 12)
+                ):
+                    i = close_idx + 1
+                    continue
+            elif ch in ('"', "`"):
                 in_str = ch
             elif ch == "{":
                 opens += 1
@@ -783,7 +793,112 @@ def hunt_variants(
     }
 
 
-def check_dedup(repo: Path, query: str, limit: int = 80) -> dict:
+def _detect_github_slug(repo: Path) -> str | None:
+    if not (repo / ".git").exists():
+        return None
+    proc = subprocess.run(
+        ["git", "-C", str(repo), "remote", "get-url", "origin"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    url = (proc.stdout or "").strip()
+    m = re.search(r"github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?$", url)
+    return m.group(1) if m else None
+
+
+def _query_github_online_dedup(slug: str, tokens: list[str]) -> tuple[list[dict], str]:
+    gh_bin = shutil.which("gh")
+    if not gh_bin:
+        return [], "gh_cli_not_found"
+
+    search_q = " ".join(tokens[:5])
+    upstream_hits: list[dict] = []
+
+    # 1) GitHub Security Advisories (GHSA)
+    adv_proc = subprocess.run(
+        [gh_bin, "api", f"/repos/{slug}/security-advisories?per_page=30"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=15,
+    )
+    if adv_proc.returncode == 0 and adv_proc.stdout.strip().startswith("["):
+        try:
+            for adv in json.loads(adv_proc.stdout):
+                blob = f"{adv.get('summary', '')} {adv.get('description', '')}".lower()
+                matched = [t for t in tokens if t in blob]
+                if matched:
+                    upstream_hits.append(
+                        {
+                            "kind": "GHSA",
+                            "id": adv.get("ghsa_id") or adv.get("cve_id") or "advisory",
+                            "state": adv.get("state", "published"),
+                            "title": (adv.get("summary") or "")[:120],
+                            "url": adv.get("html_url", ""),
+                            "matched_tokens": matched,
+                            "ratio": round(len(matched) / len(tokens), 2),
+                        }
+                    )
+        except Exception:
+            pass
+
+    # 2) Pull Requests (open & closed/merged fixes)
+    for kind, subcmd in (("PR", "pr"), ("ISSUE", "issue")):
+        proc = subprocess.run(
+            [
+                gh_bin,
+                subcmd,
+                "list",
+                "--repo",
+                slug,
+                "--state",
+                "all",
+                "--limit",
+                "12",
+                "--search",
+                search_q,
+                "--json",
+                "number,title,state,url",
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+        )
+        if proc.returncode == 0 and proc.stdout.strip().startswith("["):
+            try:
+                for item in json.loads(proc.stdout):
+                    title_low = (item.get("title") or "").lower()
+                    matched = [t for t in tokens if t in title_low] or tokens[:1]
+                    upstream_hits.append(
+                        {
+                            "kind": kind,
+                            "id": f"#{item.get('number')}",
+                            "state": item.get("state", ""),
+                            "title": (item.get("title") or "")[:120],
+                            "url": item.get("url", ""),
+                            "matched_tokens": matched,
+                            "ratio": round(len(matched) / len(tokens), 2),
+                        }
+                    )
+            except Exception:
+                pass
+
+    upstream_hits.sort(key=lambda x: -x["ratio"])
+    return upstream_hits[:15], "queried_ok"
+
+
+def check_dedup(
+    repo: Path,
+    query: str,
+    limit: int = 80,
+    online: bool = False,
+    remote_slug: str | None = None,
+) -> dict:
     repo = repo.resolve()
     tokens = [
         t.lower()
@@ -853,25 +968,45 @@ def check_dedup(repo: Path, query: str, limit: int = 80) -> dict:
 
     commit_matches.sort(key=lambda m: -m["ratio"])
     doc_matches.sort(key=lambda m: -m["ratio"])
+
+    upstream_matches: list[dict] = []
+    online_status = "offline_only"
+    slug = remote_slug or (_detect_github_slug(repo) if online else None)
+    if (online or remote_slug) and slug:
+        try:
+            upstream_matches, online_status = _query_github_online_dedup(slug, tokens)
+        except Exception as exc:
+            online_status = f"online_error:{type(exc).__name__}"
+
     top_ratio = max(
-        [m["ratio"] for m in commit_matches] + [m["ratio"] for m in doc_matches] + [0.0]
+        [m["ratio"] for m in commit_matches]
+        + [m["ratio"] for m in doc_matches]
+        + [m["ratio"] for m in upstream_matches]
+        + [0.0]
     )
     if top_ratio >= 0.75 and len(tokens) >= 2:
         verdict = "HIGH_DUP_RISK"
     elif top_ratio > 0.0:
         verdict = "REVIEW_CANDIDATES"
     else:
-        verdict = "CLEAR_LOCAL"
+        verdict = "CLEAR_LOCAL_AND_UPSTREAM" if online_status == "queried_ok" else "CLEAR_LOCAL"
 
     return {
         "repo": str(repo),
+        "remote_slug": slug,
+        "online_status": online_status,
         "query": query,
         "tokens": tokens,
         "verdict": verdict,
         "top_overlap_ratio": top_ratio,
         "commit_matches": commit_matches[:15],
         "doc_matches": doc_matches[:15],
-        "mandatory_external_check": "Verify GitHub Security Advisories (GHSA), open PRs, and closed issues on submission day.",
+        "upstream_matches": upstream_matches,
+        "mandatory_external_check": (
+            f"Live GitHub GHSA/PR/Issue check completed against {slug}."
+            if online_status == "queried_ok"
+            else "Pass --online (or --remote owner/repo) on submission day to query live GitHub GHSA, PRs, and issues."
+        ),
     }
 
 
@@ -994,6 +1129,8 @@ def _print_dedup_human(res: dict) -> None:
         print(f"  [commit {cm['sha']} {cm['date']}] ({int(cm['ratio']*100)}%) {cm['subject']}")
     for dm in res["doc_matches"][:8]:
         print(f"  [{dm['file']}:L{dm['line']}] ({int(dm['ratio']*100)}%) {dm['snippet']}")
+    for um in res.get("upstream_matches", [])[:8]:
+        print(f"  [upstream {um['kind']} {um['id']} {um['state']}] ({int(um['ratio']*100)}%) {um['title']} {um['url']}")
     print(f"Note   : {res['mandatory_external_check']}")
 
 
@@ -1017,10 +1154,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_var.add_argument("--include-tests", action="store_true", help="Include test directories")
     p_var.add_argument("--json", action="store_true", help="Output structured JSON")
 
-    p_ded = sub.add_parser("dedup", help="Check local git history and security docs for duplicate fixes")
+    p_ded = sub.add_parser("dedup", help="Check local git/docs and optional live GitHub GHSA/PRs/issues for duplicates")
     p_ded.add_argument("repo", help="Path to local repository")
     p_ded.add_argument("--query", required=True, help="Space-separated technical keywords of the candidate bug")
     p_ded.add_argument("--limit", type=int, default=100, help="Git commits to scan (default: 100)")
+    p_ded.add_argument("--online", action="store_true", help="Also query live GitHub GHSA, PRs, and issues via `gh` CLI")
+    p_ded.add_argument("--remote", default=None, help="Explicit GitHub owner/repo slug for online check")
     p_ded.add_argument("--json", action="store_true", help="Output structured JSON")
 
     p_st = sub.add_parser("self-test", help="Run offline deterministic verification suite")
@@ -1067,7 +1206,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.subcmd == "dedup":
-        res = check_dedup(Path(args.repo), query=args.query, limit=args.limit)
+        res = check_dedup(
+            Path(args.repo),
+            query=args.query,
+            limit=args.limit,
+            online=args.online,
+            remote_slug=args.remote,
+        )
         if args.json:
             print(json.dumps(res, indent=2, ensure_ascii=False))
         else:

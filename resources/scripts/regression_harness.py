@@ -57,6 +57,7 @@ import route_rank  # noqa: E402
 import scope_guard  # noqa: E402
 import signal_matcher  # noqa: E402
 import source_auditor  # noqa: E402
+import systems_invariant_auditor  # noqa: E402
 import taint_tracer  # noqa: E402
 import trazer_mcp  # noqa: E402
 
@@ -875,6 +876,14 @@ def _guardian_g18_git_diff_regression_scaffold() -> str:
     return f"diff_signals={res['signals_detected']} ({len(res['signal_types'])} types) + R39 scaffolds={len(res['languages_supported'])} langs"
 
 
+def _guardian_g19_systems_memory_arithmetic_auditor() -> str:
+    res = systems_invariant_auditor.run_self_test()
+    return (
+        f"findings={res['findings_total']} ({len(res['categories_verified'])} classes: "
+        f"alloc-overflow, set_len, raw-slice, memcpy, async-capture), safe_control_excluded=True"
+    )
+
+
 GUARDIANS: list[tuple[str, Callable[[], str]]] = [
     ("G1_SCORING_V2_MATH", _guardian_g1_scoring_v2_math),
     ("G2_LOCKOUT_TRIFASICO_CANARY", _guardian_g2_lockout_trifasico_canary),
@@ -894,6 +903,7 @@ GUARDIANS: list[tuple[str, Callable[[], str]]] = [
     ("G16_GRAPHQL_RELAY_DIFF_ORACLE", _guardian_g16_graphql_relay_diff_oracle),
     ("G17_CLIENT_MANIFEST_WEBVIEW_BRIDGE", _guardian_g17_client_manifest_webview_bridge),
     ("G18_GIT_DIFF_REGRESSION_SCAFFOLD", _guardian_g18_git_diff_regression_scaffold),
+    ("G19_SYSTEMS_MEMORY_ARITHMETIC_AUDITOR", _guardian_g19_systems_memory_arithmetic_auditor),
 ]
 
 
@@ -1031,6 +1041,29 @@ def _mutation_g17_xxe_manifest_defused() -> str:
     return "AndroidManifest.xml with DOCTYPE/ENTITY safely rejected before XML parsing"
 
 
+def _mutation_g19_rust_lifetime_and_checked_mul() -> str:
+    from pathlib import Path as _P
+    with tempfile.TemporaryDirectory(prefix="mut_g19_") as td:
+        rs = _P(td) / "lifetime_parser.rs"
+        rs.write_text(
+            "pub fn bad_slice<'a>(ptr: *const u8, n: usize) -> &'a [u8] {\n"
+            "    unsafe { std::slice::from_raw_parts(ptr, n) }\n"
+            "}\n\n"
+            "pub fn good_alloc<'a>(count: usize, stride: usize) -> Vec<u8> {\n"
+            "    let cap = count.checked_mul(stride).unwrap();\n"
+            "    Vec::with_capacity(count * stride)\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        res = systems_invariant_auditor.scan_systems_invariants(_P(td))
+        fns = {f["function"] for f in res["findings"]}
+        if "bad_slice" not in fns:
+            raise AssertionError("Rust `'a` lifetime broke brace parser; missed `bad_slice`")
+        if "good_alloc" in fns:
+            raise AssertionError("`checked_mul` safe allocation falsely flagged")
+    return "Rust `<'a>` lifetime parsed cleanly (`bad_slice` caught) and `checked_mul` safe control excluded"
+
+
 MUTATIONS: list[tuple[str, Callable[[], str]]] = [
     ("M1_WORD_SALAD_SYNTHETIC", _mutation_word_salad),
     ("M2_LOCKOUT_WITNESS_BLOCKED", _mutation_lockout_witness),
@@ -1040,6 +1073,7 @@ MUTATIONS: list[tuple[str, Callable[[], str]]] = [
     ("M6_BOUNTY_SELF_VERIFY_BLOCK", _mutation_g12_self_verification_blocked),
     ("M7_GRAPHQL_200_AUTHZ_ORACLE", _mutation_g16_graphql_200_denial_vs_leak),
     ("M8_XXE_MANIFEST_DEFUSED", _mutation_g17_xxe_manifest_defused),
+    ("M9_RUST_LIFETIME_CHECKED_ARITH", _mutation_g19_rust_lifetime_and_checked_mul),
 ]
 
 

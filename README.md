@@ -6,7 +6,7 @@
 
 ### Red Hunter · Evidence-Driven Offensive Security Engine · Self-Auditing Agent Runtime
 
-**A portable, doctrine-governed offensive security &amp; bug bounty auditing engine for AI coding agents** (`SKILL.md` + `SKILL-LITE.md` + 34 stdlib-pure Python 3 engines + 18-tool zero-dependency stdio MCP server + 31-table engagement &amp; multi-agent bounty SQLite WAL ledgers). Built to turn LLM agents into disciplined, fail-closed, auditable operators for **authorized engagements and top-tier Bug Bounty / VRP source auditing**.
+**A portable, doctrine-governed offensive security &amp; bug bounty auditing engine for AI coding agents** (`SKILL.md` + `SKILL-LITE.md` + `/meta-hunt` OpenCode command + 35 stdlib-pure Python 3 engines + 19-tool zero-dependency stdio MCP server + 31-table engagement &amp; multi-agent bounty SQLite WAL ledgers). Built to turn LLM agents into disciplined, fail-closed, auditable operators for **authorized engagements and top-tier Bug Bounty / VRP source auditing**.
 
 <br>
 
@@ -18,7 +18,7 @@
 
 <br>
 
-<sub>34 Python engines + unified CLI + 18-tool MCP server · 14 domain modules · 9 operational doctrines · 38 execution recipes · 106 signals · 109 vectors · 18/18 causal guardians</sub>
+<sub>35 Python engines + unified CLI + 19-tool MCP server · 14 domain modules · 9 operational doctrines · 39 execution recipes · 106 signals · 109 vectors · 19/19 causal guardians</sub>
 
 <br>
 
@@ -53,7 +53,7 @@
   - [3. Verification Oracles &amp; Anti-Hallucination Controls](#3-verification-oracles--anti-hallucination-controls)
   - [4. Domain Playbooks (13 Modules)](#4-domain-playbooks-13-modules)
   - [5. Patterns Library &amp; Execution Recipes](#5-patterns-library--execution-recipes)
-- [Python Tooling Suite (34 Scripts + 18-Tool Native MCP Server)](#python-tooling-suite-34-scripts--18-tool-native-mcp-server)
+- [Python Tooling Suite (35 Scripts + 19-Tool Native MCP Server)](#python-tooling-suite-35-scripts--19-tool-native-mcp-server)
 - [Installation](#installation)
 - [Quick Start &amp; Offline Verification](#quick-start--offline-verification)
 - [Validation Status &amp; Regression Guardians](#validation-status--regression-guardians)
@@ -163,21 +163,21 @@ Trazer assumes both that **the target is scoped** and that **the target may be h
   - `vectors.md` — 109 service vectors across 20 service categories.
   - `bounty-archetypes.json` — Verified source-audit bug archetypes &amp; false-positive traps (`pattern_memory.py`).
   - `stacks/` — Deep stack playbooks (`web-app-stacks.md`, `ad-fullchain.md`, `linux-services-privesc.md`, `federation-chat-integrations.md`).
-- **Execution Recipes (`resources/recipes/`, 38 `KB-*.md` files):** Versioned, field-verified recipes with exact preconditions, typed argv commands, expected outputs, positive/negative oracles, and documented failure modes (indexed in [`resources/recipes/README.md`](resources/recipes/README.md)).
+- **Execution Recipes (`resources/recipes/`, 39 `KB-*.md` files):** Versioned, field-verified recipes with exact preconditions, typed argv commands, expected outputs, positive/negative oracles, and documented failure modes (indexed in [`resources/recipes/README.md`](resources/recipes/README.md)).
 
 ---
 
-## Python Tooling Suite (34 Scripts + 18-Tool Native MCP Server)
+## Python Tooling Suite (35 Scripts + 19-Tool Native MCP Server)
 
 All scripts live in [`resources/scripts/`](resources/scripts/) and are built on Python 3 standard libraries for zero-friction portability:
 
 | Category | Scripts | Purpose |
 |---|---|---|
-| **Bounty, AST &amp; Multi-Agent v2.1** | `source_auditor.py`, `taint_tracer.py`, `graphql_authz_matrix.py`, `client_surface_auditor.py`, `diff_analyzer.py`, `bounty_pipeline.py`, `pattern_memory.py`, `trazer_mcp.py` | Unfuzzed trust-boundary &amp; missing-guard variant hunter, Python AST taint &amp; cross-file call-chain guard dominators, Relay `doc_id` / GraphQL HTTP-200 differential oracle, Android/iOS/WebView/JSI/`postMessage` static auditor, `git diff` regression scanner + R39 test scaffolder, 1-command `bounty quickstart` workspace sharding + SQLite adversarial refutation, 18-tool stdio MCP server |
+| **Bounty, AST &amp; Multi-Agent v2.2** | `source_auditor.py`, `systems_invariant_auditor.py`, `taint_tracer.py`, `graphql_authz_matrix.py`, `client_surface_auditor.py`, `diff_analyzer.py`, `bounty_pipeline.py`, `pattern_memory.py`, `trazer_mcp.py` | Unfuzzed trust-boundary &amp; missing-guard variant hunter + live GitHub GHSA/PR/Issue `--online` dedup, C/C++/Rust/Go allocation-overflow/`unsafe`/async-lifetime auditor, Python AST taint &amp; cross-file call-chain guard dominators, Relay `doc_id` / GraphQL HTTP-200 differential oracle, Android/iOS/WebView/JSI/`postMessage` static auditor, `git diff` regression scanner + R39 test scaffolder, 1-command `bounty quickstart` (7 sensors + sharding) + SQLite adversarial refutation, HexBrain corpus bridge, 19-tool stdio MCP server |
 | **Governance &amp; Scope** | `init_engagement.py`, `init_engagement.sql`, `governance_ledger.py`, `engagement_runner.py`, `scope_guard.py`, `platform_gov.py` | 31-table SQLite WAL ledger, fail-closed ROE/scope evaluation, 7-role RBAC, two-person approvals, emergency pause |
 | **Decision &amp; Coverage** | `route_rank.py`, `signal_matcher.py`, `vector_matrix.py`, `patrol.py`, `target_hunt.py`, `metrics.py` | Attack-graph scoring v2, signal/vector matching, round closure, target registry ranking, denominator-backed metrics |
 | **Testing &amp; Oracles** | `http_workbench.py`, `smuggle_probe.py`, `spa_harvest.py`, `portscan.py`, `session_manager.py`, `telnet_client.py`, `smb_backup_read.py`, `read_ext4.py` | Differential HTTP testing (R39), loopback HTTP desync bench, static SPA endpoint harvester, scoped TCP scanner, session/protocol clients |
-| **Safety &amp; QA** | `artifact_guard.py`, `output_sanitizer.py`, `proof_capsule.py`, `doctrine_lint.py`, `regression_harness.py`, `passat1_eval.py`, `bootstrap_portable.py` | Command-level artifact guard, output sanitization, SHA-256 proof capsules, doctrine linting, 18-guardian causal regression harness |
+| **Safety &amp; QA** | `artifact_guard.py`, `output_sanitizer.py`, `proof_capsule.py`, `doctrine_lint.py`, `regression_harness.py`, `passat1_eval.py`, `bootstrap_portable.py` | Command-level artifact guard, output sanitization, SHA-256 proof capsules, doctrine linting, 19-guardian causal regression harness |
 
 ---
 
@@ -241,11 +241,11 @@ Servicios detectados (3): WEB — auth y acceso (80/443/8080/…), WEB — inyec
 
 ## Validation Status &amp; Regression Guardians
 
-Trazer ships with automated CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) and an 18-guardian + 8-mutation causal regression harness (`resources/scripts/regression_harness.py`):
+Trazer ships with automated CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) and a 19-guardian + 9-mutation causal regression harness (`resources/scripts/regression_harness.py`):
 
 | Check / Guardian | What It Verifies | Status |
 |---|---|---|
-| `compileall` (34 scripts) | Clean Python 3.12 bytecode compilation across the full stdlib engine suite | Verified in CI |
+| `compileall` (35 scripts) | Clean Python 3.12 bytecode compilation across the full stdlib engine suite | Verified in CI |
 | `doctrine_lint.py` | Formula consistency, rule completeness, live file references, UTF-8/LF hygiene | Verified in CI |
 | `G1_SCORING_V2_MATH` | Monotonicity across 6 axes, bonus cap (`<= 0.30`), canonical score ordering | Passing |
 | `G2_LOCKOUT_TRIFASICO_CANARY` | Distinguishes `FP-200OK`, lockout/429, witness-blocked, and authenticated markers | Passing |
@@ -253,18 +253,19 @@ Trazer ships with automated CI ([`.github/workflows/ci.yml`](.github/workflows/c
 | `G4_R52_ANTI_WORD_SALAD` | Audits all `.md` files in the repo for generative degeneration (0 hits) | Verified in CI |
 | `G5_MOTOR_ERROR_CANONICAL` | `F2`/`F5`/`F1` error-to-decision integrity, R42/R46 gates, Host ≠ Target boundary | Verified in CI |
 | `G6_SIGNALS_TRACEABILITY` | 106 signals across 9 sections and 95 stack#pattern references valid | Passing |
-| `G7_RECIPES_SECTIONS` | All 38 `KB-*.md` recipes conform to required R48 headers | Passing |
+| `G7_RECIPES_SECTIONS` | All 39 `KB-*.md` recipes conform to required R48 headers | Passing |
 | `G8_TOOL_REGISTRY` | All 13 `TR-*` tool registry IDs unique and schema-valid | Passing |
 | `G9_SQLITE_31_CONTRACT` | 31 tables, WAL, `FK=1`, R42 `CHECK`, R39 `TRIGGER`, and dual-approval active | Passing |
 | `G10_SCOPE_FAIL_CLOSED` | Missing DB, `PAUSED`/`HIBERNATED`, apex vs wildcard, URL/port, IDNA, CIDR checks | Passing |
 | `G11_SOURCE_AUDITOR_AST_VARIANTS` | Python AST + Rust brace variant hunter (`# TODO` comment trap immune) + dedup | Verified in CI |
-| `G12_BOUNTY_ADVERSARIAL_SQLITE` | Multi-agent sharding + 4 SQLite negative gates (`verifier != proposer`, R39 diff hash) | Verified in CI |
-| `G13_PATTERN_MEMORY_ARCHETYPES` | Cross-engagement bug-archetype ranking, FP trap warnings, and local learning | Verified in CI |
-| `G14_MCP_STDIO_PROTOCOL` | Zero-dependency JSON-RPC 2.0 MCP server (`2024-11-05`, 18 tools, error isolation) | Verified in CI |
+| `G12_BOUNTY_ADVERSARIAL_SQLITE` | Multi-agent sharding + 5 SQLite negative gates (`verifier != proposer`, real-code PoC, R39 diff) | Verified in CI |
+| `G13_PATTERN_MEMORY_ARCHETYPES` | Cross-engagement bug-archetype ranking, FP trap warnings, HexBrain bridge &amp; local learning | Verified in CI |
+| `G14_MCP_STDIO_PROTOCOL` | Zero-dependency JSON-RPC 2.0 MCP server (`2024-11-05`, 19 tools, live stdio pipe) | Verified in CI |
 | `G15_TAINT_AND_CALLCHAIN_DOMINATORS` | Python AST parameter-to-sink taint + reverse call-chain upstream guard dominators | Verified in CI |
 | `G16_GRAPHQL_RELAY_DIFF_ORACLE` | Relay `doc_id` extraction + HTTP-200 GraphQL denial vs partial-leak R39 oracle | Verified in CI |
 | `G17_CLIENT_MANIFEST_WEBVIEW_BRIDGE` | Android/iOS manifests (anti-XXE), WebViews, JSI bridges &amp; `postMessage` origins | Verified in CI |
 | `G18_GIT_DIFF_REGRESSION_SCAFFOLD` | Unified `git diff` removed-guard/sink scanner + 5-language R39 dual test scaffolder | Verified in CI |
+| `G19_SYSTEMS_MEMORY_ARITHMETIC_AUDITOR` | C/C++, Rust (`'a` lifetime-aware) &amp; Go allocation-overflow, `unsafe` &amp; async-capture auditor | Verified in CI |
 
 ---
 
