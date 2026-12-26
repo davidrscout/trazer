@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-bounty_pipeline.py — Multi-Agent Sharding, Adversarial Refutation & Bounty Gate Engine
+bounty_pipeline.py — Universal Multi-Agent Sharding, Adversarial Refutation & Verification Gate
 
-Implements Trazer v2.0's Bug Bounty & Source-First governance pipeline in a dedicated
+Implements Trazer v2.3's multi-agent codebase & application auditing pipeline in a dedicated
 SQLite WAL ledger (`bounty.db`), keeping `init_engagement.sql`'s 31-table contract intact.
 
 Enforced SQLite kernel invariants:
-  1. ROE Safety Gate: `allow_active_scans = 0` and `require_isolated_test_accounts = 1`
-     enforced by `CHECK` constraints (zero aggressive scanning in bounty mode).
+  1. Adaptive ROE Profiles: `standard` (default for own projects/local codebases, active local
+     tests permitted), `lab` (full lab pentest), and `restricted` (external third-party scopes,
+     where `allow_active_scans = 0` and `require_isolated_test_accounts = 1` are enforced by `CHECK`).
   2. Multi-Agent Separation: `verifier_agent <> proposer_agent` enforced by `CHECK`
      constraint (an agent can NEVER rubber-stamp its own hypothesis).
   3. Adversarial Refutation Trigger: `SURVIVED` verdict rejected unless threat-model
      alignment, non-self-impact, and upstream guard checks are all explicitly verified.
   4. R39 Differential Proof Trigger: a proof cannot be attached unless the claim already
-     `SURVIVED` adversarial refutation, positive and negative control hashes differ
-     (`positive_output_sha256 <> negative_output_sha256`), dedup was checked, and
-     `no_third_party_data = 1`.
+     `SURVIVED` adversarial refutation, executes real target code (`executes_real_target_code = 1`),
+     positive and negative control hashes differ (`positive_output_sha256 <> negative_output_sha256`),
+     dedup was checked, and `no_third_party_data = 1`.
 """
 from __future__ import annotations
 
@@ -49,34 +50,34 @@ except Exception:
     pass
 
 PROGRAM_PRESETS: dict[str, dict] = {
-    "meta-whitehat": {
-        "display_name": "Meta Bug Bounty (Whitehat)",
-        "policy_url": "https://www.facebook.com/whitehat",
+    "standard": {
+        "display_name": "Universal Codebase & Application Audit (Own Project / General)",
+        "allow_active_scans": 1,
+        "require_isolated_test_accounts": 0,
         "roe_rules": [
-            "Use dedicated Whitehat Test Accounts only; never access or modify real user data.",
-            "Zero automated network scanners, port sweeps, DoS, or high-rate fuzzing against live Meta infrastructure.",
-            "All OSS / SDK / client research runs locally on cloned source and local unit-test harnesses.",
-            "Every submission requires demonstrable security impact across a real trust boundary (no self-XSS, no theoretical AI slop).",
-            "Stop immediately at first minimal proof of unauthorized cross-account access (R39 differential diff with your own test accounts).",
+            "Adapt strictly to the operator's initial prompt (audit-only vs audit-and-fix, local runtime tests allowed).",
+            "Combine static sensors (AST, taint, variants, systems invariants, diffs) with real local execution.",
+            "Enforce 2-agent adversarial verification and R39 negative control so zero false positives survive.",
         ],
     },
-    "google-oss-vrp": {
-        "display_name": "Google Open Source Software VRP",
-        "policy_url": "https://bughunters.google.com/about/rules/open-source",
+    "lab": {
+        "display_name": "Full-Scope Lab / Infrastructure / Pentest Audit",
+        "allow_active_scans": 1,
+        "require_isolated_test_accounts": 0,
         "roe_rules": [
-            "Audit cloned open-source repositories locally in isolated test environments.",
-            "Respect project SECURITY.md threat models (no trusted-config or local-CLI self-impact claims).",
-            "Include minimal reproducible unit test / PoC + negative control + minimal root-cause patch suggestion.",
-            "Verify against upstream git main, open PRs, and OSV/GHSA advisories on submission day.",
+            "Full active probing, service enumeration, exploitation, and privilege escalation permitted within lab scope.",
+            "Verify every critical finding with raw command output and R39 differential controls.",
         ],
     },
-    "custom": {
-        "display_name": "Authorized Custom Bug Bounty / Source Audit",
-        "policy_url": "SECURITY.md",
+    "restricted": {
+        "display_name": "Restricted External Scope (Passive / Safe-Harbor)",
+        "allow_active_scans": 0,
+        "require_isolated_test_accounts": 1,
         "roe_rules": [
-            "Operate strictly within explicit written program scope and own test accounts.",
-            "Zero aggressive network scanning or service disruption.",
-            "Enforce 2-agent adversarial refutation and R39 negative control before reporting.",
+            "Operate strictly within explicit written scope using isolated test accounts only; never touch third-party data.",
+            "Zero automated network scanners, port sweeps, DoS, or high-rate fuzzing against live external infrastructure.",
+            "Run heavy static analysis and unit-test reproduction locally; send only minimal manual differential requests.",
+            "Enforce 2-agent adversarial refutation, real-code PoC, R39 negative control, and deduplication before reporting.",
         ],
     },
 }
@@ -87,13 +88,14 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS bounty_programs (
     program_id TEXT PRIMARY KEY,
-    preset TEXT NOT NULL CHECK(preset IN ('meta-whitehat', 'google-oss-vrp', 'custom')),
+    preset TEXT NOT NULL CHECK(preset IN ('standard', 'lab', 'restricted')),
     display_name TEXT NOT NULL,
     scope_json TEXT NOT NULL,
     roe_json TEXT NOT NULL,
-    allow_active_scans INTEGER NOT NULL DEFAULT 0 CHECK(allow_active_scans = 0),
-    require_isolated_test_accounts INTEGER NOT NULL DEFAULT 1 CHECK(require_isolated_test_accounts = 1),
-    created_at TEXT NOT NULL
+    allow_active_scans INTEGER NOT NULL DEFAULT 1 CHECK(allow_active_scans IN (0, 1)),
+    require_isolated_test_accounts INTEGER NOT NULL DEFAULT 0 CHECK(require_isolated_test_accounts IN (0, 1)),
+    created_at TEXT NOT NULL,
+    CHECK(preset <> 'restricted' OR (allow_active_scans = 0 AND require_isolated_test_accounts = 1))
 );
 
 CREATE TABLE IF NOT EXISTS bounty_shards (
@@ -205,6 +207,8 @@ def init_program(db_path: Path, program_id: str, preset: str, scope_items: list[
         raise ValueError("At least one explicit in-scope repo or asset is required")
 
     meta = PROGRAM_PRESETS[preset]
+    allow_scans = int(meta["allow_active_scans"])
+    isolated_accts = int(meta["require_isolated_test_accounts"])
     now = _utc_now()
     con = connect_bounty_db(db_path)
     try:
@@ -212,13 +216,15 @@ def init_program(db_path: Path, program_id: str, preset: str, scope_items: list[
             "INSERT OR REPLACE INTO bounty_programs("
             "program_id, preset, display_name, scope_json, roe_json, "
             "allow_active_scans, require_isolated_test_accounts, created_at"
-            ") VALUES(?,?,?,?,?,0,1,?)",
+            ") VALUES(?,?,?,?,?,?,?,?)",
             (
                 program_id,
                 preset,
                 meta["display_name"],
                 json.dumps(clean_scope, ensure_ascii=False),
                 json.dumps(meta["roe_rules"], ensure_ascii=False),
+                allow_scans,
+                isolated_accts,
                 now,
             ),
         )
@@ -231,8 +237,8 @@ def init_program(db_path: Path, program_id: str, preset: str, scope_items: list[
         "preset": preset,
         "display_name": meta["display_name"],
         "scope": clean_scope,
-        "allow_active_scans": False,
-        "require_isolated_test_accounts": True,
+        "allow_active_scans": bool(allow_scans),
+        "require_isolated_test_accounts": bool(isolated_accts),
         "db": str(db_path),
     }
 
@@ -312,8 +318,8 @@ def create_shards(db_path: Path, program_id: str, repo_path: Path, workers: int 
                 f"## Required Output Contract\n"
                 f"1. Trace complete `untrusted_input -> transforms -> sink (file:line)`.\n"
                 f"2. Identify the exact security promise in `SECURITY.md`/architecture violated.\n"
-                f"3. Submit surviving hypotheses via `python -B trazer.py bounty propose --agent {agent_handle} ...`.\n"
-                f"4. Do NOT self-verify: a separate `verifier_*` agent must run `bounty challenge`.\n"
+                f"3. Submit surviving hypotheses via `python -B trazer.py audit propose --agent {agent_handle} ...`.\n"
+                f"4. Do NOT self-verify: a separate `verifier_*` agent must run `audit challenge`.\n"
             )
             con.execute(
                 "INSERT INTO bounty_shards(shard_id, program_id, repo_path, worker_slot, "
@@ -567,10 +573,11 @@ def export_submission_report(db_path: Path, claim_id: str, out_path: Path | None
         f"Observed Output:\n```text\n{proof['negative_excerpt'].strip()}\n```\n\n"
         f"## 5. Minimal Root-Cause Remediation\n\n"
         f"```diff\n{proof['minimal_patch']}\n```\n\n"
-        f"## 6. Safe-Harbor & Pre-Submission Attestation\n\n"
+        f"## 6. Verification & Scope Attestation\n\n"
+        f"- **Profile:** `{prog['preset']}` (`allow_active_scans={prog['allow_active_scans']}`)\n"
         f"- **Deduplication Check:** `{proof['dedup_verdict']}`\n"
-        f"- **Zero Third-Party Data / Own Test Accounts Only:** Confirmed (`no_third_party_data=1`)\n"
-        f"- **Zero Automated Aggressive Scanning:** Confirmed (`allow_active_scans=0`)\n"
+        f"- **Real Target Code Executed:** Confirmed (`executes_real_target_code={proof['executes_real_target_code']}`)\n"
+        f"- **Zero Unauthorized Third-Party Data:** Confirmed (`no_third_party_data={proof['no_third_party_data']}`)\n"
     )
     if out_path:
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -582,11 +589,11 @@ def quickstart_workspace(
     workspace_dir: Path,
     repo_path: Path,
     program_id: str | None = None,
-    preset: str = "meta-whitehat",
+    preset: str = "standard",
     workers: int = 3,
     diff_commits: int = 20,
 ) -> dict:
-    """One-command Bug Bounty workspace bootstrapper: runs all 6 static sensors + sharding."""
+    """One-command audit workspace bootstrapper: runs all 7 static sensors + sharding."""
     repo_path = repo_path.resolve()
     if not repo_path.is_dir():
         raise FileNotFoundError(f"Target repository directory does not exist: {repo_path}")
@@ -681,8 +688,8 @@ def quickstart_workspace(
     ) or "- (No high-risk recent diff regressions or not a git clone)"
 
     brief_md = (
-        f"# Trazer Bounty Workspace -- `{asset_name}` (`{prog_id}`)\n\n"
-        f"- **Preset:** {init_info['display_name']} (`allow_active_scans=0`, `isolated_test_accounts=1`)\n"
+        f"# Trazer Audit Workspace -- `{asset_name}` (`{prog_id}`)\n\n"
+        f"- **Profile:** {init_info['display_name']} (`preset={preset}`, `allow_active_scans={int(init_info['allow_active_scans'])}`)\n"
         f"- **Target Repo:** `{repo_path}`\n"
         f"- **Ledger DB:** `{db_path}`\n"
         f"- **Static Snapshot:** `{snap_path}`\n"
@@ -741,7 +748,7 @@ def run_self_test() -> dict:
     with tempfile.TemporaryDirectory(prefix="trazer_bounty_pipe_") as td:
         root = Path(td)
         db = root / "bounty.db"
-        repo = root / "sample_meta_oss"
+        repo = root / "sample_app_repo"
         repo.mkdir()
         (repo / "SECURITY.md").write_text("# Security\nCross-tenant mutations require viewer ACL.\n", encoding="utf-8")
         (repo / "api.py").write_text(
@@ -753,17 +760,21 @@ def run_self_test() -> dict:
             encoding="utf-8",
         )
 
-        init_program(db, "meta-oss-1", "meta-whitehat", ["sample_meta_oss"])
-        sh = create_shards(db, "meta-oss-1", repo, workers=2)
+        # Verify both default 'standard' (personal project: allow_active_scans=1) and 'restricted' (allow_active_scans=0)
+        std_info = init_program(db, "own-app-1", "standard", ["sample_app_repo"])
+        if not std_info["allow_active_scans"]:
+            raise AssertionError("Expected allow_active_scans=True on 'standard' preset")
+        init_program(db, "audit-proj-1", "restricted", ["sample_app_repo"])
+        sh = create_shards(db, "audit-proj-1", repo, workers=2)
         if sh["shards_created"] < 1:
             raise AssertionError("Expected >=1 shard generated")
 
         clm = propose_claim(
             db,
-            program_id="meta-oss-1",
+            program_id="audit-proj-1",
             proposer_agent="hunter_w1",
             title="Missing check_viewer_acl in resolve_transfer_pixel allows cross-tenant pixel transfer",
-            target_asset="sample_meta_oss",
+            target_asset="sample_app_repo",
             commit_sha="a1b2c3d4",
             violated_promise="Cross-tenant GraphQL mutations must enforce check_viewer_acl on target tenant_id.",
             entry_source="GraphQL Mutation transferPixel(tenant_id)",
@@ -852,7 +863,7 @@ def run_self_test() -> dict:
         prove_claim(
             db, cid,
             positive_test_cmd="pytest tests/test_pixel_acl.py -k test_cross_tenant_transfer_issue",
-            positive_output="ASSERTION CONFIRMED: whitehat_user_B transferred whitehat_user_A pixel_01",
+            positive_output="ASSERTION CONFIRMED: test_user_B transferred test_user_A pixel_01",
             negative_control_cmd="pytest tests/test_pixel_acl.py -k test_cross_tenant_update_control",
             negative_output="EXPECTED DENIAL: PermissionError raised by check_viewer_acl on resolve_update_ad",
             dedup_verdict="CLEAR_LOCAL",
@@ -880,15 +891,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_qs.add_argument("--workspace", required=True, help="Output workspace folder for bounty.db and shard briefs")
     p_qs.add_argument("--repo", required=True, help="Path to cloned target repository")
     p_qs.add_argument("--program", default=None, help="Optional program ID")
-    p_qs.add_argument("--preset", default="meta-whitehat", choices=sorted(PROGRAM_PRESETS))
+    p_qs.add_argument("--preset", default="standard", choices=sorted(PROGRAM_PRESETS))
     p_qs.add_argument("--workers", type=int, default=3)
     p_qs.add_argument("--commits", type=int, default=20)
     p_qs.add_argument("--json", action="store_true")
 
     p_init = sub.add_parser("init", help="Initialize a fail-closed Bug Bounty / Source Audit ledger")
     p_init.add_argument("--db", required=True, help="Path to bounty SQLite WAL database")
-    p_init.add_argument("--program", required=True, help="Program identifier (e.g. meta-oss)")
-    p_init.add_argument("--preset", default="meta-whitehat", choices=sorted(PROGRAM_PRESETS))
+    p_init.add_argument("--program", required=True, help="Project or audit identifier (e.g. my-app)")
+    p_init.add_argument("--preset", default="standard", choices=sorted(PROGRAM_PRESETS))
     p_init.add_argument("--scope", required=True, help="Comma-separated list of in-scope repos or assets")
     p_init.add_argument("--json", action="store_true")
 
@@ -981,11 +992,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             c = res["counts"]
             print(
-                f"[READY] Bounty workspace created at {res['workspace']}\n"
+                f"[READY] Audit workspace created at {res['workspace']}\n"
                 f"  Brief   : {res['brief']}\n"
                 f"  Shards  : {len(res['shards'])} worker briefs\n"
-                f"  Sensors : hotspots={c['hotspots']}, variants={c['variants']}, taint={c['python_taint']}, "
-                f"graphql={c['graphql_ops']}, client={c['client_findings']}, diffs={c['diff_signals']}"
+                f"  Sensors : hotspots={c['hotspots']}, variants={c['variants']}, systems={c['systems_invariants']}, "
+                f"taint={c['python_taint']}, graphql={c['graphql_ops']}, client={c['client_findings']}, diffs={c['diff_signals']}"
             )
         return 0
 

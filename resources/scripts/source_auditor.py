@@ -3,9 +3,9 @@
 """
 source_auditor.py — Deterministic Source-First Static Surface, Variant & Dedup Auditor
 
-Pure Python 3 stdlib static analyzer built for authorized Bug Bounty (Meta Whitehat,
-Google OSS VRP) and large-codebase source auditing. Strictly read-only: never executes
-target code and never performs network probes.
+Pure Python 3 stdlib static analyzer for personal/internal software projects, open-source
+repositories, and authorized vulnerability research. Strictly read-only: never executes
+target code and never performs network probes against targets.
 
 Subcommands:
   surface   Map language breakdown, unfuzzed trust boundaries, and top sink hotspots

@@ -1,5 +1,5 @@
 # KB-MCP-01 — Servidor MCP Nativo Stdio sin Dependencias (`trazer_mcp.py`)
-Estado: ✅ VERIFICADA | Origen: Escalabilidad de herramientas Trazer v2.0 (Claude Code / Cursor / Codex / T3) | Última prueba: 2026-12-26
+Estado: ✅ VERIFICADA | Origen: Servidor MCP stdio universal de Trazer v2.x (OpenCode / clientes MCP) | Última prueba: 2026-12-26
 
 ## ¿Cuándo? (señal-disparo exacta)
 Cuando se desea conectar Trazer directamente como servidor Model Context Protocol (MCP) a un agente o IDE para exponer sus motores deterministas como herramientas tipadas JSON-RPC 2.0 sin depender de llamadas manuales por shell.

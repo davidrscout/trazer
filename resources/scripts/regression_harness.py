@@ -993,7 +993,7 @@ def _mutation_g12_self_verification_blocked() -> str:
     from pathlib import Path as _P
     with tempfile.TemporaryDirectory(prefix="mut_g12_") as td:
         db = _P(td) / "bounty.db"
-        bounty_pipeline.init_program(db, "mut-prog", "meta-whitehat", ["asset_x"])
+        bounty_pipeline.init_program(db, "mut-prog", "restricted", ["asset_x"])
         clm = bounty_pipeline.propose_claim(
             db, "mut-prog", "agent_alpha",
             "Missing tenant check in mutation exportAssetTokens",

@@ -1,6 +1,6 @@
 ---
 name: trazer
-description: Motor experto de Bug Bounty (Meta Whitehat, Google VRP, OSS CVE hunting), auditoría estática de código fuente y red teaming ofensivo autorizado: análisis AST/taint/variantes, GraphQL/Relay doc_id y autorización multi-rol, clientes móviles Android/iOS/WebView/JSI/OAuth, git diff hunting, redes/Active Directory, web/APIs, cloud/K8s e IA/LLM. Úsalo SIEMPRE en bug bounty, auditoría de repositorios o apps de Meta/VRP, búsqueda de vulnerabilidades 0-day/variantes, pentest, CTF, laboratorio (HTB/THM) o explotación guiada por evidencia con refutación adversarial y oráculos R39.
+description: Motor universal de seguridad ofensiva, pentesting y auditoría profunda de código fuente para cualquier objetivo autorizado (proyectos propios, apps web/APIs/SaaS, repositorios locales, VPS/redes/Active Directory, cloud/K8s, móvil/WebView/JSI, binarios/firmware, IA/LLM, CTFs/labs y alcances externos). Se adapta automáticamente solo con el prompt inicial: combina 7 sensores estáticos deterministas (AST, taint, variantes, memoria C++/Rust/Go, GraphQL, clientes, git diff), explotación y verificación guiada por evidencia, refutación adversarial 2-agentes y oráculos triples R39.
 ---
 
 # TRAZER — Red Hunter — Motor de Engagement Ofensivo Experto
@@ -16,7 +16,7 @@ description: Motor experto de Bug Bounty (Meta Whitehat, Google VRP, OSS CVE hun
 
 ## ⚡ FLUJO MAESTRO
 
-> **Ruta CLI en OpenCode (desde cualquier carpeta de trabajo):** invoca siempre `python -B ~/.config/opencode/skills/trazer/trazer.py <comando>` (p. ej. `bounty quickstart`, `audit-src`, `taint`, `graphql`, `client-audit`, `diff-audit`, `memory`, `vectors`). En modo Bug Bounty / VRP salta directamente a `modules/bug-bounty-source.md` (cero `nmap --min-rate`).
+> **Ruta CLI en OpenCode (desde cualquier carpeta de trabajo):** invoca siempre `python -B ~/.config/opencode/skills/trazer/trazer.py <comando>` (p. ej. `audit quickstart`, `audit-src`, `sys-audit`, `taint`, `graphql`, `client-audit`, `diff-audit`, `memory`, `vectors`). **Adaptación automática al prompt inicial:** para proyectos propios o código local usa `--preset standard` (por defecto, permite tests y verificación activa local); para VPS/labs/CTFs usa `--preset lab` y el flujo de red; solo si el prompt indica un alcance externo restringido de terceros (VRP/bounty) usa `--preset restricted` (cero `nmap --min-rate`).
 
 ```
 FASE 0 → FASE 1 RECON → ENRUTAR → [módulo por dominio] → PIVOT DE CORDENADA → POST-EXPL MAX → REPORTE
@@ -67,7 +67,7 @@ Para cada servicio/puerto/pieza descubierto, evalúa el árbol de decisiones EVI
 | Señal observada | Módulo |
 |---|---|
 | 80/443/8080/3000/5000 + HTTP | `modules/web-app.md` (+ skill `web-security` si toca OWASP profundo) |
-| Programa Bug Bounty (Meta Whitehat/Google VRP/H1/Bugcrowd) o auditoría de código fuente OSS / CVE hunting | `modules/bug-bounty-source.md` + `ops/multi-agent-bounty.md` (`trazer.py audit-src` + `bounty` + `memory`, cero `nmap --min-rate`, refutación adversarial 2-agentes) |
+| Auditoría de código fuente / proyecto local / SaaS propio / repo OSS o alcance externo (VRP) | `modules/bug-bounty-source.md` + `ops/multi-agent-bounty.md` (`trazer.py audit quickstart`, 7 sensores estáticos + refutación adversarial 2-agentes; `--preset standard` en proyectos propios y `--preset restricted` en terceros) |
 | WAF/CDN/proxy delante (403/challenge/cuerpo recortado) · caché/CDN · desync sospechado · HTTP/2 | `modules/bypass-matrix.md` (§B0 fingerprint → B1 F1–F9 → B2 smuggling → B3 poisoning → B4–B5 → B6) |
 | 21/22/23 FTP/SSH/Telnet + creds débiles posibles | `modules/entry-points.md` (FTP anónimo, enum de usuarios SSH) |
 | SMB(445)/Kerberos(88)/LDAP(389) | `modules/ad-network.md` |
@@ -175,7 +175,7 @@ Al conseguir CUALQUIER shell/acceso:
 - `resources/patterns-library/vectors.md` — complemento INVERSO de signals.md: SERVICIO DETECTADO → lista COMPLETA de vectores Known (20 secciones / 109 vectores, prior honesto calibrado con corpus HexBrain). Máquina: `vector_matrix.py` (KB-VECT-01). Garantía «entrar en cualquier lado»: todo vector de todo servicio detectado se enumera y queda VERIFIED/…/LIBRE explícito.
 - `modules/entry-points.md` — footholds iniciales SSH/FTP/telnet/rutas ajenas a web
 - `modules/web-app.md` — enumeration brutal, técnica LFI/SQLi/RCE, subdomain enum
-- `modules/bug-bounty-source.md` — modo Bug Bounty & auditoría Source-First (Meta/Google VRP/OSS): cero scans agresivos, cuentas de prueba propias, GraphQL/authz, auditoría de commits/diffs y checklist anti-duplicados
+- `modules/bug-bounty-source.md` — auditoría profunda Source-First y lógica de aplicación para cualquier repositorio o app (proyectos propios con `--preset standard` o programas externos con `--preset restricted`): 7 sensores estáticos, variantes, GraphQL/authz multi-rol y refutación adversarial
 - `modules/bypass-matrix.md` — dosier completo de evasión y HTTP avanzado: fingerprint WAF por vendor (Cloudflare/AWS/F5/Imperva/Akamai/Varnish), familias de bypass F1–F9 (headers, normalización `..;/`, encoding, método/transporte, content-type, fragmentación, TE-obfuscation ×8, CRLF, HPPO), endgame de desync (H2.CL/H2.TE/0.CL/tunnelling/response queue poisoning), cache poisoning vs deception (Vary, Fat GET, Armor bypass), differentials de parser SSRF, races ×20 y prototype pollution. Cargar desde web-app.md cuando el front bloquea o hay proxy/caché/desync.
 - `modules/ad-network.md` — AD completo: AS-REP, Kerberoast, relay, BloodHound, LAPS, delegations, CSAudit, DA dominance
 - `modules/privesc-linux-windows.md` — Linux y Windows privesc hasta SYSTEM/root
@@ -246,11 +246,11 @@ Comprueba temprano: OS del host atacante (PowerShell vs bash), disponibilidad de
 - `resources/scripts/platform_gov.py` — gobernanza de plataforma (W4): RBAC de 7 roles persistido en `actor_roles` (rejilla replicada de `server/rbac.go` de ARTEX, ámbito global/por-engagement, mínimo privilegio), regla de dos para A3/A4 con firmantes append-only en `approval_signatures` (el requester no firma su propia petición) y ciclo de vida de laboratorio aislado por máquina (`labs`: PLANNED→RUNNING→EVIDENCING→TEARDOWN→TERMINATED, fail-closed fuera del plano, purga opcional); migración lazy para DBs de 28 tablas (`resources/recipes/KB-PLATGOV-01.md`)
 - `resources/scripts/bootstrap_portable.py` — suite de verificación portable para pendrive/lab (linter + self-tests + despliegue opt-in bajo R20)
 - `resources/scripts/source_auditor.py` — analizador estático determinista AST/bloques en 7 familias de lenguajes: mapa de hotspots no fuzzeados, caza automática de variantes sin guardia (`--auto`, filtra `# TODO`) y deduplicación pre-envío (`resources/recipes/KB-AUDIT-01.md`)
-- `resources/scripts/bounty_pipeline.py` — ledger SQLite WAL multi-agente para Bug Bounty (presets `meta-whitehat` / `google-oss-vrp`, sharding paralelo, `CHECK(verifier_agent <> proposer_agent)`, triggers R39 y exportador de reportes bloqueado hasta `PROVEN`; `resources/recipes/KB-BOUNTY-01.md`)
+- `resources/scripts/bounty_pipeline.py` — ledger SQLite WAL multi-agente universal (`trazer.py audit` / `bounty`, presets `standard` por defecto para proyectos propios, `lab` y `restricted` para alcances externos, sharding paralelo, `CHECK(verifier_agent <> proposer_agent)`, triggers R39 y exportador de reportes bloqueado hasta `PROVEN`; `resources/recipes/KB-BOUNTY-01.md`)
 - `resources/scripts/pattern_memory.py` — memoria cross-engagement de arquetipos verificados (`resources/patterns-library/bounty-archetypes.json`) y trampas de falso positivo `FP-*` más aprendizaje local sin ensuciar git
 - `resources/scripts/trazer_mcp.py` — servidor MCP stdio JSON-RPC 2.0 nativo sin dependencias externas (19 herramientas tipadas dual-framing; `resources/recipes/KB-MCP-01.md`)
 - `resources/scripts/systems_invariant_auditor.py` — auditor estático C/C++, Rust y Go para overflows aritméticos en asignaciones, invariantes `unsafe` (`set_len`/`from_raw_parts`), `memcpy` sin cota y capturas async colgantes (`resources/recipes/KB-SYS-01.md`)
-- `resources/opencode/meta-hunt.md` — comando nativo `/meta-hunt` instalado en `~/.config/opencode/commands/meta-hunt.md` para ejecutar en OpenCode los 7 sensores deterministas + subagentes + dedup online en vivo
+- `resources/opencode/trazer.md` — comando nativo universal `/trazer` instalado en `~/.config/opencode/commands/trazer.md` que adapta postura (`standard` / `lab` / `restricted`) y motores automáticamente a partir del prompt inicial
 - `resources/scripts/taint_tracer.py` — rastreador AST de taint parámetro→sumidero en Python y trazador inverso multi-lenguaje de grafo de llamadas con dominadores de guardia aguas arriba (`resources/recipes/KB-TAINT-01.md`)
 - `resources/scripts/graphql_authz_matrix.py` — extractor pasivo de esquemas GraphQL y operaciones persistidas Relay (`doc_id`) más oráculo diferencial R39 sobre respuestas HTTP-200 multi-rol (`resources/recipes/KB-GQL-01.md`)
 - `resources/scripts/client_surface_auditor.py` — auditor estático de `AndroidManifest.xml` (anti-XXE), `Info.plist`, WebViews, puentes React Native/JSI y validadores de origen `postMessage` (`resources/recipes/KB-CLIENT-01.md`)

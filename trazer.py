@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Trazer (Red Hunter) v2.2 — Unified CLI & MCP Entrypoint.
+"""Trazer (Red Hunter) v2.3 — Unified CLI & MCP Entrypoint.
 
 Wraps Trazer's portable Python 3 tooling behind a single ergonomic command,
 including v2.0's deterministic AST/variant static auditor (`audit-src`),
@@ -29,7 +29,8 @@ COMMANDS: dict[str, tuple[str, str]] = {
     "graphql": ("graphql_authz_matrix.py", "Relay doc_id / GraphQL extractor & HTTP-200 AuthZ differential oracle"),
     "client-audit": ("client_surface_auditor.py", "Android/iOS manifests, WebViews, React Native/JSI & postMessage auditor"),
     "diff-audit": ("diff_analyzer.py", "Line-level git diff security regression analyzer & R39 test scaffolder"),
-    "bounty": ("bounty_pipeline.py", "Multi-agent quickstart, sharding, adversarial refutation & report gate"),
+    "audit": ("bounty_pipeline.py", "Universal multi-agent quickstart, sharding & adversarial verification ledger"),
+    "bounty": ("bounty_pipeline.py", "Alias for `audit` (supports `--preset standard|lab|restricted`)"),
     "memory": ("pattern_memory.py", "Cross-engagement bug archetypes & false-positive trap matcher"),
     "mcp": ("trazer_mcp.py", "Start zero-dependency stdio Model Context Protocol (MCP) server"),
     "vectors": ("vector_matrix.py", "Map observed service fingerprints to known attack vectors"),
@@ -50,7 +51,7 @@ COMMANDS: dict[str, tuple[str, str]] = {
 
 
 def print_help() -> None:
-    print("Trazer (Red Hunter) v2.2 — Autonomous Bounty & Multi-Agent Offensive Security Engine")
+    print("Trazer (Red Hunter) v2.3 — Universal Evidence-Driven Security & Code Auditing Engine")
     print("Authorized use only. See LEGAL.md before running active commands.\n")
     print("Usage: python -B trazer.py <command> [args...]\n")
     print("Built-in Commands:")
@@ -61,7 +62,7 @@ def print_help() -> None:
         print(f"  {name:<10} {desc}")
     print("\nExamples:")
     print("  python -B trazer.py check")
-    print("  python -B trazer.py bounty quickstart --workspace ./meta-hunt --repo /path/to/repo --workers 3")
+    print("  python -B trazer.py audit quickstart --workspace ./audit-ws --repo /path/to/project --workers 3")
     print("  python -B trazer.py audit-src variants /path/to/repo --auto")
     print("  python -B trazer.py taint callchain /path/to/repo --sink decode_frame")
     print("  python -B trazer.py graphql extract /path/to/bundles_or_repo")

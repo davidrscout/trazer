@@ -39,7 +39,7 @@ import taint_tracer  # noqa: E402
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {
     "name": "trazer-mcp",
-    "version": "2.2.0",
+    "version": "2.3.0",
 }
 
 MCP_TOOLS: list[dict[str, Any]] = [
@@ -112,13 +112,13 @@ MCP_TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trazer_bounty_init",
-        "description": "Initialize a fail-closed Bug Bounty SQLite WAL ledger (enforces zero aggressive scanning and isolated test accounts).",
+        "description": "Initialize an audit/verification SQLite WAL ledger (`standard` for personal/internal projects, `lab` for labs, `restricted` for external Safe-Harbor scopes).",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "db": {"type": "string", "description": "Path to bounty.db"},
-                "program": {"type": "string", "description": "Program identifier (e.g. meta-whitehat-oss)"},
-                "preset": {"type": "string", "enum": ["meta-whitehat", "google-oss-vrp", "custom"], "default": "meta-whitehat"},
+                "db": {"type": "string", "description": "Path to audit/bounty SQLite DB"},
+                "program": {"type": "string", "description": "Project or audit identifier"},
+                "preset": {"type": "string", "enum": ["standard", "lab", "restricted"], "default": "standard"},
                 "scope": {"type": "array", "items": {"type": "string"}, "description": "List of in-scope repo names or assets"},
             },
             "required": ["db", "program", "scope"],
@@ -206,7 +206,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trazer_bounty_report",
-        "description": "Export a verified Meta Whitehat / VRP Markdown report (blocked unless claim status == PROVEN).",
+        "description": "Export a verified Markdown security audit report (blocked unless claim status == PROVEN).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -219,14 +219,14 @@ MCP_TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trazer_bounty_quickstart",
-        "description": "One-command Bug Bounty workspace bootstrapper: runs all 6 static sensors (surface, variants, taint, GraphQL, client/mobile, git diffs) and writes disjoint worker shard briefs.",
+        "description": "One-command audit workspace bootstrapper: runs all 7 static sensors (surface, systems, variants, taint, GraphQL, client/mobile, git diffs) and writes disjoint worker shard briefs.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "workspace": {"type": "string", "description": "Directory where bounty.db and briefs will be created"},
-                "repo": {"type": "string", "description": "Path to cloned target repository"},
+                "workspace": {"type": "string", "description": "Directory where audit DB and briefs will be created"},
+                "repo": {"type": "string", "description": "Path to local target repository"},
                 "program": {"type": "string"},
-                "preset": {"type": "string", "enum": ["meta-whitehat", "google-oss-vrp", "custom"], "default": "meta-whitehat"},
+                "preset": {"type": "string", "enum": ["standard", "lab", "restricted"], "default": "standard"},
                 "workers": {"type": "integer", "default": 3},
             },
             "required": ["workspace", "repo"],
@@ -366,7 +366,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         return bounty_pipeline.init_program(
             Path(args["db"]),
             str(args["program"]),
-            str(args.get("preset", "meta-whitehat")),
+            str(args.get("preset", "standard")),
             list(args["scope"]),
         )
     if name == "trazer_bounty_shard":
@@ -421,7 +421,7 @@ def dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             Path(args["workspace"]),
             Path(args["repo"]),
             program_id=args.get("program"),
-            preset=str(args.get("preset", "meta-whitehat")),
+            preset=str(args.get("preset", "standard")),
             workers=int(args.get("workers", 3)),
         )
     if name == "trazer_taint_python":
@@ -608,7 +608,7 @@ def run_self_test() -> dict:
                 "method": "tools/call",
                 "params": {
                     "name": "trazer_bounty_init",
-                    "arguments": {"db": db, "program": "meta-test", "preset": "meta-whitehat", "scope": ["hermes"]},
+                    "arguments": {"db": db, "program": "proj-test", "preset": "standard", "scope": ["engine_core"]},
                 },
             }
         )
@@ -621,10 +621,10 @@ def run_self_test() -> dict:
                     "name": "trazer_bounty_propose",
                     "arguments": {
                         "db": db,
-                        "program": "meta-test",
+                        "program": "proj-test",
                         "proposer_agent": "hunter_1",
-                        "title": "Unchecked capacity multiplication in Hermes bytecode header parser",
-                        "target_asset": "hermes",
+                        "title": "Unchecked capacity multiplication in bytecode header parser",
+                        "target_asset": "engine_core",
                         "commit_sha": "deadbeef",
                         "violated_promise": "Bytecode parser validates buffer bounds before allocation.",
                         "entry_source": "Untrusted bytecode buffer",

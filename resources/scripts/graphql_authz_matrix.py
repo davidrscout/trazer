@@ -3,14 +3,14 @@
 """
 graphql_authz_matrix.py — GraphQL / Relay Persisted-Query Extractor & Differential AuthZ Oracle
 
-Built specifically for modern Big-Tech / Meta Whitehat application architectures:
+Built for modern GraphQL and Relay application architectures (own projects, SaaS, and APIs):
   1. `extract`: Passively scans local JS/TS bundles, Relay `__generated__` artifacts, and
      `.graphql`/`.gql` schemas to inventory GraphQL mutations/queries, persisted `doc_id`
      identifiers, and high-risk cross-tenant / secondary object ID arguments (`business_id`,
      `ad_account_id`, `page_id`, `workspace_id`, `org_id`, `actor_id`, `asset_id`, `target_id`).
   2. `eval-diff`: Solves the classic GraphQL HTTP-200 false-positive/false-negative problem.
-     Compares JSON responses between an Owner Whitehat Test Account and a Challenger/Revoked
-     Whitehat Test Account, classifying exact authorization behavior:
+     Compares JSON responses between an Owner Test Account and a Challenger/Revoked
+     Test Account, classifying exact authorization behavior:
        - `ENFORCED_DENIAL`: Challenger receives explicit auth error and null/empty protected data
        - `CROSS_ACCOUNT_DATA_LEAK`: Challenger receives non-null protected fields/nodes matching Owner
        - `UNAUTHORIZED_MUTATION_SUCCESS`: Challenger mutation returns non-null result without auth error
@@ -191,10 +191,10 @@ def extract_operations(target_path: Path) -> dict:
             "kind": o.kind,
             "target_parameters": o.sensitive_args,
             "test_cases": [
-                "TC1_BASELINE_OWNER: Execute with Whitehat Test Account A on Account A's own asset (control_healthy).",
-                "TC2_CROSS_TENANT_EXTERNAL: Replay with Whitehat Test Account B session + Account A's secondary ID (expect strict ACL denial).",
+                "TC1_BASELINE_OWNER: Execute with Owner Test Account A on Account A's own asset (control_healthy).",
+                "TC2_CROSS_TENANT_EXTERNAL: Replay with Challenger Test Account B session + Account A's secondary ID (expect strict ACL denial).",
                 "TC3_LOW_ROLE_ESCALATION: Replay with low-privilege member of Account A workspace attempting admin/owner mutation.",
-                "TC4_POST_REVOCATION_RESIDUAL: Revoke Test Account B's partner/member role and immediately replay with B's active token.",
+                "TC4_POST_REVOCATION_RESIDUAL: Revoke Test Account B's member/partner role and immediately replay with B's active token.",
             ],
         }
         for o in ops[:15]
@@ -209,7 +209,7 @@ def extract_operations(target_path: Path) -> dict:
         "mutations_found": sum(1 for o in ops if o.kind == "mutation"),
         "operations": [asdict(o) for o in ops[:50]],
         "multi_role_matrix_plan": matrix_plan,
-        "safe_harbor_rule": "Execute ONLY across your own isolated Whitehat Test Accounts. Never supply real user/business IDs.",
+        "safety_rule": "Execute authorization differential tests strictly across isolated test accounts.",
     }
 
 

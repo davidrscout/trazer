@@ -1,12 +1,12 @@
 # KB-GQL-01 — Extractor GraphQL / Relay `doc_id` y Oráculo Diferencial HTTP-200 Multi-Rol
-Estado: ✅ VERIFICADA | Origen: Superficie GraphQL/Relay de Meta Whitehat en Trazer v2.1 | Última prueba: 2026-12-26
+Estado: ✅ VERIFICADA | Origen: Auditoría GraphQL / Relay multi-tenant en Trazer v2.x | Última prueba: 2026-12-26
 
 ## ¿Cuándo? (señal-disparo exacta)
 Ante aplicaciones SaaS/móviles que usan GraphQL o queries persistidas de Relay (`doc_id` en bundles JS) para extraer mutaciones con IDs secundarios sensibles y evaluar respuestas `200 OK` entre cuentas de prueba propias sin falsos positivos.
 
 ## Precondiciones verificables
 - Bundles JS/TS descargados localmente o esquemas `.graphql`/`.gql` en disco (`resources/scripts/graphql_authz_matrix.py`).
-- Para `eval-diff`: respuestas JSON capturadas exclusivamente entre **cuentas de prueba propias** (p. ej. `Whitehat Test Account A` y `Whitehat Test Account B`).
+- Para `eval-diff`: respuestas JSON capturadas exclusivamente entre **cuentas de prueba propias** (p. ej. `Test Account A` propietaria y `Test Account B` sin permisos).
 
 ## Ejecución exacta (argv tipado)
 ```bash
@@ -26,7 +26,7 @@ python -B trazer.py graphql self-test
 - Caso positivo: respuesta parcial con `billingSecret` presente junto a un error en otro subcampo -> `CROSS_ACCOUNT_DATA_LEAK`.
 
 ## Gotchas/confusiones
-- **Jamás enviar IDs de usuarios o negocios reales:** en Meta Whitehat toda prueba `TC2`/`TC3`/`TC4` usa exclusivamente identificadores creados dentro de tus propias cuentas de test.
+- **Jamás usar IDs de usuarios reales de terceros:** en cualquier entorno compartido o programa externo toda prueba `TC2`/`TC3`/`TC4` usa exclusivamente identificadores creados dentro de cuentas de test propias.
 
 ## Historial versión
 v1 (2026-12-26): lanzamiento en Trazer v2.1 con soporte de artefactos Relay `__d(...)` y comparador AST de hojas JSON no nulas.

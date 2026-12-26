@@ -6,7 +6,7 @@
 
 ### Red Hunter · Evidence-Driven Offensive Security Engine · Self-Auditing Agent Runtime
 
-**A portable, doctrine-governed offensive security &amp; bug bounty auditing engine for AI coding agents** (`SKILL.md` + `SKILL-LITE.md` + `/meta-hunt` OpenCode command + 35 stdlib-pure Python 3 engines + 19-tool zero-dependency stdio MCP server + 31-table engagement &amp; multi-agent bounty SQLite WAL ledgers). Built to turn LLM agents into disciplined, fail-closed, auditable operators for **authorized engagements and top-tier Bug Bounty / VRP source auditing**.
+**A portable, doctrine-governed offensive security &amp; deep code-auditing engine for AI coding agents** (`SKILL.md` + `SKILL-LITE.md` + `/trazer` universal OpenCode command + 35 stdlib-pure Python 3 engines + 19-tool zero-dependency stdio MCP server + 31-table engagement &amp; multi-agent audit SQLite WAL ledgers). Adapts automatically from your initial prompt — whether auditing **your own personal projects and local codebases**, testing **labs / VPS / infrastructure**, or assessing **external restricted scopes (VRP / Bug Bounty)**.
 
 <br>
 
@@ -141,7 +141,7 @@ Trazer assumes both that **the target is scoped** and that **the target may be h
 | Module | Lines | Scope &amp; Key Techniques |
 |---|---:|---|
 | [`modules/decision-tree.md`](modules/decision-tree.md) | 93 | Master evidence-to-module routing tree (loaded alongside `SKILL.md`) |
-| [`modules/bug-bounty-source.md`](modules/bug-bounty-source.md) | 118 | v2.0 Meta Whitehat &amp; OSS VRP playbook: zero aggressive scans, AST/variant static hunting, 2-agent adversarial refutation, GraphQL/multi-tenant ACL matrices, R39 proof gate |
+| [`modules/bug-bounty-source.md`](modules/bug-bounty-source.md) | 108 | Universal Source-First &amp; Application Logic playbook (`standard` default for own projects, `lab`, or `restricted` for external scopes): 7 static sensors, missing-guard variant hunting, 2-agent adversarial refutation, GraphQL/multi-tenant ACL matrices, R39 proof gate |
 | [`modules/web-app.md`](modules/web-app.md) | 227 | Deep HTTP/API auditing: JS/source-map harvesting, GraphQL, auth/session logic, IDOR/BOLA, mass assignment, SSRF, SSTI, SQLi/NoSQLi/CMDi, race conditions |
 | [`modules/bypass-matrix.md`](modules/bypass-matrix.md) | 286 | WAF/CDN fingerprinting (Cloudflare, AWS WAF, F5, Imperva, Akamai, Varnish), bypass families F1–F9, HTTP/2 &amp; TE desync (`H2.CL`, `H2.TE`, `0.CL`), cache poisoning/deception, SSRF parser differentials |
 | [`modules/llm-ai-security.md`](modules/llm-ai-security.md) | 126 | Direct &amp; indirect prompt injection, tool/MCP abuse, RAG poisoning, system prompt &amp; data exfiltration, agent trust-boundary testing |
@@ -173,7 +173,7 @@ All scripts live in [`resources/scripts/`](resources/scripts/) and are built on 
 
 | Category | Scripts | Purpose |
 |---|---|---|
-| **Bounty, AST &amp; Multi-Agent v2.2** | `source_auditor.py`, `systems_invariant_auditor.py`, `taint_tracer.py`, `graphql_authz_matrix.py`, `client_surface_auditor.py`, `diff_analyzer.py`, `bounty_pipeline.py`, `pattern_memory.py`, `trazer_mcp.py` | Unfuzzed trust-boundary &amp; missing-guard variant hunter + live GitHub GHSA/PR/Issue `--online` dedup, C/C++/Rust/Go allocation-overflow/`unsafe`/async-lifetime auditor, Python AST taint &amp; cross-file call-chain guard dominators, Relay `doc_id` / GraphQL HTTP-200 differential oracle, Android/iOS/WebView/JSI/`postMessage` static auditor, `git diff` regression scanner + R39 test scaffolder, 1-command `bounty quickstart` (7 sensors + sharding) + SQLite adversarial refutation, HexBrain corpus bridge, 19-tool stdio MCP server |
+| **Static Sensors &amp; Multi-Agent v2.3** | `source_auditor.py`, `systems_invariant_auditor.py`, `taint_tracer.py`, `graphql_authz_matrix.py`, `client_surface_auditor.py`, `diff_analyzer.py`, `bounty_pipeline.py`, `pattern_memory.py`, `trazer_mcp.py` | Unfuzzed trust-boundary &amp; missing-guard variant hunter + live GitHub GHSA/PR/Issue `--online` dedup, C/C++/Rust/Go allocation-overflow/`unsafe`/async-lifetime auditor, Python AST taint &amp; cross-file call-chain guard dominators, Relay `doc_id` / GraphQL HTTP-200 differential oracle, Android/iOS/WebView/JSI/`postMessage` static auditor, `git diff` regression scanner + R39 test scaffolder, 1-command `audit quickstart` (7 sensors + sharding, adaptive `standard`/`lab`/`restricted` profiles) + SQLite adversarial refutation, corpus bridge, 19-tool stdio MCP server |
 | **Governance &amp; Scope** | `init_engagement.py`, `init_engagement.sql`, `governance_ledger.py`, `engagement_runner.py`, `scope_guard.py`, `platform_gov.py` | 31-table SQLite WAL ledger, fail-closed ROE/scope evaluation, 7-role RBAC, two-person approvals, emergency pause |
 | **Decision &amp; Coverage** | `route_rank.py`, `signal_matcher.py`, `vector_matrix.py`, `patrol.py`, `target_hunt.py`, `metrics.py` | Attack-graph scoring v2, signal/vector matching, round closure, target registry ranking, denominator-backed metrics |
 | **Testing &amp; Oracles** | `http_workbench.py`, `smuggle_probe.py`, `spa_harvest.py`, `portscan.py`, `session_manager.py`, `telnet_client.py`, `smb_backup_read.py`, `read_ext4.py` | Differential HTTP testing (R39), loopback HTTP desync bench, static SPA endpoint harvester, scoped TCP scanner, session/protocol clients |
@@ -210,18 +210,20 @@ git clone https://github.com/davidrscout/trazer.git ~/.config/opencode/skills/tr
 Every verification command below runs **100% locally and offline** (no external targets contacted):
 
 ```bash
-# 1. Run doctrine linter + all 18 causal regression guardians in one command
+# 1. Run doctrine linter + all 19 causal regression guardians in one command
 python -B trazer.py check
 
-# 2. Bootstrap a full Bug Bounty workspace on a cloned repo (runs all 6 static sensors + worker shards)
-python -B trazer.py bounty quickstart --workspace ./meta-hunt --repo /path/to/repo --preset meta-whitehat --workers 3
+# 2. Bootstrap a full audit workspace on any local project or repo (runs all 7 static sensors + worker shards)
+#    Presets: standard (default, own projects), lab (full active lab), restricted (external passive/Safe-Harbor)
+python -B trazer.py audit quickstart --workspace ./audit-ws --repo /path/to/project --workers 3
 
-# 3. Run individual AST taint, reverse call-chain, GraphQL Relay doc_id, client bridge, or git diff sensors
-python -B trazer.py audit-src variants /path/to/repo --auto
-python -B trazer.py taint callchain /path/to/repo --sink decode_frame
+# 3. Run individual C++/Rust/Go memory, AST taint, call-chain, GraphQL, client bridge, or git diff sensors
+python -B trazer.py sys-audit scan /path/to/project --top 25
+python -B trazer.py audit-src variants /path/to/project --auto
+python -B trazer.py taint callchain /path/to/project --sink decode_frame
 python -B trazer.py graphql extract /path/to/bundles_or_repo
 python -B trazer.py client-audit scan /path/to/mobile_or_web_repo
-python -B trazer.py diff-audit scan /path/to/repo --commits 25
+python -B trazer.py diff-audit scan /path/to/project --commits 25
 python -B trazer.py mcp
 ```
 

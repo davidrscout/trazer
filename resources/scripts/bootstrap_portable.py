@@ -410,6 +410,15 @@ def run_all_checks(pm_path: str | None = None) -> int:
         ("artifact_guard.py --self-test", [py, "-B", os.path.join(HERE, "artifact_guard.py"), "--self-test"]),
         ("vector_matrix.py --self-test", [py, "-B", os.path.join(HERE, "vector_matrix.py"), "--self-test"]),
         ("platform_gov.py self-test", [py, "-B", os.path.join(HERE, "platform_gov.py"), "self-test"]),
+        ("source_auditor.py self-test", [py, "-B", os.path.join(HERE, "source_auditor.py"), "self-test"]),
+        ("systems_invariant_auditor.py self-test", [py, "-B", os.path.join(HERE, "systems_invariant_auditor.py"), "self-test"]),
+        ("taint_tracer.py self-test", [py, "-B", os.path.join(HERE, "taint_tracer.py"), "self-test"]),
+        ("graphql_authz_matrix.py self-test", [py, "-B", os.path.join(HERE, "graphql_authz_matrix.py"), "self-test"]),
+        ("client_surface_auditor.py self-test", [py, "-B", os.path.join(HERE, "client_surface_auditor.py"), "self-test"]),
+        ("diff_analyzer.py self-test", [py, "-B", os.path.join(HERE, "diff_analyzer.py"), "self-test"]),
+        ("bounty_pipeline.py self-test", [py, "-B", os.path.join(HERE, "bounty_pipeline.py"), "self-test"]),
+        ("pattern_memory.py self-test", [py, "-B", os.path.join(HERE, "pattern_memory.py"), "self-test"]),
+        ("trazer_mcp.py --self-test", [py, "-B", os.path.join(HERE, "trazer_mcp.py"), "--self-test"]),
     ]
     for label, cmd in steps:
         ok, _ = _run_step(label, cmd)
@@ -425,7 +434,7 @@ def run_all_checks(pm_path: str | None = None) -> int:
     inspect_host_paths(pm_path)
     print()
     if all_ok:
-        print("✓ SUITE PORTABLE 100% VERDE: doctrina R1-R52, 31 tablas SQLite, motores operativos, 10 guardianes R38 y E2E verificados.")
+        print("✓ SUITE PORTABLE 100% VERDE: doctrina R1-R52, 31 tablas SQLite, 35 motores operativos, 19 guardianes R38 y E2E verificados.")
         return 0
     print("✗ SUITE PORTABLE CON FALLOS: revisar errores arriba.")
     return 1
@@ -439,7 +448,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--install-skill",
         action="store_true",
-        help="Instala la skill en ~/.config/opencode/skill/trazer (acción explícita R20)",
+        help="Instala la skill en ~/.config/opencode/skills/trazer (acción explícita R20)",
     )
     ap.add_argument("--dest", default=None, help="Ruta destino opcional para --install-skill")
     ap.add_argument("--no-lab-dir", action="store_true", help="No crear esqueleto ~/htb-lab al instalar")

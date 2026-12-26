@@ -1,5 +1,5 @@
 # KB-SYS-01 — Auditor de Memoria, Overflows de Asignación y Lifetimes en C/C++, Rust y Go
-Estado: ✅ VERIFICADA | Origen: Motores nativos OSS/clientes (Hermes, JSI, Folly, Buck2, codecs) en Trazer v2.2 | Última prueba: 2026-12-26
+Estado: ✅ VERIFICADA | Origen: Auditoría de motores nativos y librerías C/C++/Rust/Go en Trazer v2.x | Última prueba: 2026-12-26
 
 ## ¿Cuándo? (señal-disparo exacta)
 Al auditar repositorios en C, C++, Rust o Go para localizar overflows aritméticos/desplazamientos de bits antes de reservar memoria (`malloc`, `new[]`, `with_capacity`, `make`), invariantes rotas en bloques `unsafe` de Rust (`set_len`, `from_raw_parts`, `get_unchecked`), `memcpy` sin cota y capturas `[&]`/`[this]` colgantes en lambdas asíncronas.

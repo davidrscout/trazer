@@ -1,8 +1,8 @@
-# KB-BOUNTY-01 — Pipeline Multi-Agente con Refutación Adversarial SQLite y Gate Meta Whitehat
-Estado: ✅ VERIFICADA | Origen: Arquitectura Trazer v2.0 anti-falsos-positivos para Bug Bounty | Última prueba: 2026-12-26
+# KB-BOUNTY-01 — Pipeline Multi-Agente Universal con Refutación Adversarial SQLite y Puerta R39
+Estado: ✅ VERIFICADA | Origen: Arquitectura universal Trazer v2.x anti-falsos-positivos | Última prueba: 2026-12-26
 
 ## ¿Cuándo? (señal-disparo exacta)
-Al iniciar cualquier sesión de Bug Bounty (Meta Whitehat, Google OSS VRP o auditoría source-first) para repartir un repositorio entre subagentes paralelos y forzar verificación adversarial independiente + control negativo R39 antes de redactar un reporte.
+Al auditar en profundidad cualquier repositorio o aplicación (proyectos propios con `--preset standard`, labs con `--preset lab` o programas externos con `--preset restricted`) repartiendo el código entre subagentes paralelos y forzando verificación adversarial independiente + control negativo R39.
 
 ## Precondiciones verificables
 - Python 3.10+ con `sqlite3` stdlib (`resources/scripts/bounty_pipeline.py` y `resources/scripts/pattern_memory.py`).
@@ -10,13 +10,13 @@ Al iniciar cualquier sesión de Bug Bounty (Meta Whitehat, Google OSS VRP o audi
 
 ## Ejecución exacta (argv tipado)
 ```bash
-python -B trazer.py bounty init --db ./bounty.db --program meta-oss --preset meta-whitehat --scope <repo>
-python -B trazer.py bounty shard --db ./bounty.db --program meta-oss --repo <ruta_repo> --workers 3
+python -B trazer.py audit init --db ./bounty.db --program my-project --preset standard --scope <repo>
+python -B trazer.py audit shard --db ./bounty.db --program my-project --repo <ruta_repo> --workers 3
 python -B trazer.py memory match --signals "graphql mutation viewer org_id" --lang python
-python -B trazer.py bounty propose --db ./bounty.db --program meta-oss --agent hunter_w1 --title "<titulo>" --asset <repo> --commit <sha> --promise "<promesa>" --source "<entrada>" --sink "api.py:14" --trace "Paso 1|Paso 2"
-python -B trazer.py bounty challenge --db ./bounty.db --claim <CLM-ID> --verifier verifier_skeptic --upstream-check "<revision_middlewares>" --threat-model-ok 1 --not-self-impact 1 --verdict SURVIVED
-python -B trazer.py bounty prove --db ./bounty.db --claim <CLM-ID> --pos-cmd "<test_vuln>" --pos-out "<out_vuln>" --neg-cmd "<test_ctrl>" --neg-out "<out_ctrl>" --dedup CLEAR_LOCAL --no-pii 1 --patch "<diff>"
-python -B trazer.py bounty report --db ./bounty.db --claim <CLM-ID> --out ./report.md
+python -B trazer.py audit propose --db ./bounty.db --program my-project --agent hunter_w1 --title "<titulo>" --asset <repo> --commit <sha> --promise "<promesa>" --source "<entrada>" --sink "api.py:14" --trace "Paso 1|Paso 2"
+python -B trazer.py audit challenge --db ./bounty.db --claim <CLM-ID> --verifier verifier_skeptic --upstream-check "<revision_middlewares>" --threat-model-ok 1 --not-self-impact 1 --verdict SURVIVED
+python -B trazer.py audit prove --db ./bounty.db --claim <CLM-ID> --pos-cmd "<test_vuln>" --pos-out "<out_vuln>" --neg-cmd "<test_ctrl>" --neg-out "<out_ctrl>" --real-code 1 --dedup CLEAR_LOCAL --no-pii 1 --patch "<diff>"
+python -B trazer.py audit report --db ./bounty.db --claim <CLM-ID> --out ./report.md
 ```
 
 ## Parser/salida esperada
@@ -37,4 +37,4 @@ Con las 5 condiciones válidas, el estado pasa a `PROVEN` y desbloquea `export_s
 - **`REPORT_GATE_BLOCKED` es intencional:** `bounty report` falla cerrado en cualquier estado distinto de `PROVEN` para impedir que un agente exporte borradores especulativos.
 
 ## Historial versión
-v1 (2026-12-26): lanzamiento en Trazer v2.0 con presets `meta-whitehat` / `google-oss-vrp`, sharding balanceado sobre `source_auditor` y 4 puertas negativas SQLite.
+v2 (2026-12-26): generalizado en Trazer v2.3 a perfiles universales (`standard` por defecto para proyectos propios, `lab` y `restricted` para alcances externos), comando `audit` + `quickstart` de 7 sensores y 5 puertas negativas SQLite.

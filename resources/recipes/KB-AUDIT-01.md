@@ -1,8 +1,8 @@
 # KB-AUDIT-01 — Auditoría Estática AST, Caza Automática de Variantes y Deduplicación Local
-Estado: ✅ VERIFICADA | Origen: Escalado Trazer v2.0 para Meta Whitehat & Google OSS VRP | Última prueba: 2026-12-26
+Estado: ✅ VERIFICADA | Origen: Motor estático universal Trazer v2.x | Última prueba: 2026-12-26
 
 ## ¿Cuándo? (señal-disparo exacta)
-Al auditar un repositorio local de código fuente (Python, Rust, Go, C/C++, TypeScript/JS, Java/Kotlin, PHP/Hack) en modo Bug Bounty / Source-First antes de que el LLM lea archivos al azar o antes de enviar un reporte (deduplicación).
+Al auditar cualquier repositorio local de código fuente (Python, Rust, Go, C/C++, TypeScript/JS, Java/Kotlin, PHP/Hack — tanto proyectos propios como repositorios OSS/externos) antes de que el LLM lea archivos al azar o antes de validar duplicados.
 
 ## Precondiciones verificables
 - Repositorio objetivo clonado localmente en disco (solo lectura; `source_auditor.py` jamás ejecuta código del target ni abre conexiones de red).
